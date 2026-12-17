@@ -1,5 +1,7 @@
 # ArsPand for Android
 
+> New here? Read [CLAUDE.md](CLAUDE.md): it explains the project, the other repositories, the rules and the next tasks.
+
 The Android app of ArsPand: Kotlin + Jetpack Compose on top of **ArsPandCore** (the shared VPN core, a private
 repository). The app name and icon are placeholders. The design is specified in [docs/UI_SPEC.md](docs/UI_SPEC.md) so the
 iOS app can match it.
@@ -40,3 +42,11 @@ ArsPandCore ref, and whether to publish the APKs to a release. Secrets:
 * The sessions list of the Usage screen is waiting for a server API.
 * The password is stored in the app-private preferences (`allowBackup` is off). Moving it to the Android Keystore is a
   known improvement.
+
+## Documents
+
+* [CLAUDE.md](CLAUDE.md): start here (context, rules, how to work).
+* [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): layers, JNI, VPN service, build chain.
+* [docs/SERVER_API.md](docs/SERVER_API.md): the sync API as the app uses it.
+* [docs/UI_SPEC.md](docs/UI_SPEC.md): the shared design contract (Android and iOS).
+* [docs/ROADMAP.md](docs/ROADMAP.md): status, open tasks, known limitations.
