@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PLACEHOLDER launcher icon (a shield with a keyhole): replace with the final artwork. 108dp adaptive icon, safe zone 66dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,30L36,37v14c0,12.4 7.7,24 18,27c10.3,-3 18,-14.6 18,-27V37L54,30z" />
+    <path
+        android:fillColor="#FF232321"
+        android:pathData="M54,44a4,4 0,1 1,0 8a4,4 0,1 1,0 -8zM52.5,51h3v9h-3z" />
+</vector>

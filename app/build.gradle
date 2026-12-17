@@ -1,0 +1,97 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+// Release signing comes from the environment (the GitHub workflow sets it from secrets).
+// Without it the release build is signed with the debug key, so the APK can still be installed.
+def releaseKeystore = System.getenv('ARSPAND_KEYSTORE_FILE')
+
+android {
+    namespace 'io.github.crazyfull.arspand'
+    compileSdk 34
+    ndkVersion '27.2.12479018'      // keep in sync with .github/workflows/android.yml
+
+    defaultConfig {
+        applicationId 'io.github.crazyfull.arspand'
+        minSdk 21                   // Android 5.0
+        targetSdk 33
+        versionCode 1
+        versionName '0.1.0'
+    }
+
+    signingConfigs {
+        if (releaseKeystore) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv('ARSPAND_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ARSPAND_KEY_ALIAS')
+                keyPassword System.getenv('ARSPAND_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig releaseKeystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    // One APK per CPU architecture plus a universal one that contains all of them.
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
+            universalApk true
+        }
+    }
+
+    // libarspand.so (JNI + ArsPandCore) and libhev-socks5-tunnel.so (tun2socks), see src/main/jni/Android.mk.
+    // ArsPandCore itself is built before Gradle runs: scripts/build-core-android.sh
+    externalNativeBuild {
+        ndkBuild {
+            path file('src/main/jni/Android.mk')
+        }
+    }
+
+    sourceSets {
+        main {
+            // hev.htproxy.TProxyService: the JNI binding shipped with hev-socks5-tunnel
+            java.srcDirs += ['../third_party/hev-socks5-tunnel/android']
+        }
+    }
+
+    buildFeatures {
+        compose true
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation platform('androidx.compose:compose-bom:2024.10.01')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-graphics'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-core'
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
+}

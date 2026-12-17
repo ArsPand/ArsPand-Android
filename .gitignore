@@ -1,0 +1,12 @@
+.gradle/
+build/
+app/build/
+app/.cxx/
+app/native/
+local.properties
+*.iml
+.idea/
+captures/
+*.keystore
+*.jks
+third_party/ArsPandCore/
