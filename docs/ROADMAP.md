@@ -9,6 +9,43 @@
 * Manual GitHub workflow builds the 4 ABIs + universal APK (debug and release), optional release publishing.
 * Verified: the app builds in CI, and connects with a real account against the **new** ArsPandServer.
 
+## Ready-to-do task: show the traffic of the connection (uploaded / downloaded)
+
+**Status:** the core API exists (ArsPandCore PR "Traffic counters", `arspand_core_uploaded_bytes` /
+`arspand_core_downloaded_bytes`, documented in ArsPandCore `docs/ArsPandCore.md` section 5.1). Build the app with a core
+ref (`core_ref` of the workflow) that contains it. Only the Android side is missing.
+
+**What the owner wants:** the total downloaded and uploaded data of the current connection (summed over all connected
+tunnels) shown in the app.
+
+**API facts you need:** both functions return `unsigned long long`; they count the stream payload of everything the phone's
+apps send into / receive from the tunnels since `arspand_core_run` started (all tunnels, UDP included; not handshake, login,
+mux headers or TLS); per connection (a new core starts from 0); readable after the stop until `arspand_core_destroy`;
+refreshed after each loop slice (up to about a second old); thread-safe, cheap.
+
+**Steps:**
+1. `jni/arspand_jni.cpp`: add `coreUploadedBytes(JNIEnv*, jclass, jlong core)` and `coreDownloadedBytes` returning `jlong`
+   (use the `NATIVE(jlong, name)` macro; guard a zero handle). Declare both in `ArsPandNative.kt`
+   (`@JvmStatic external fun coreUploadedBytes(core: Long): Long`, same for download).
+2. `vpn/VpnState.kt`: add `data class TrafficStats(val uploaded: Long, val downloaded: Long, val uploadSpeed: Long, val downloadSpeed: Long)` and a
+   `VpnStatus.traffic: StateFlow<TrafficStats>` (zeros when not connected).
+3. `vpn/TunnelVpnService.kt`: the existing 1 s poller already runs while connected: read both counters from the core handle,
+   compute the speed as `(new - old)` bytes per second, publish. Before `coreDestroy` read the final values and keep them as the
+   last session total (show them until the next connect starts), then reset on the next connect. Never read a destroyed handle.
+4. UI (`ui/HomeScreen.kt`, in the connected state under the Disconnect button; and the same numbers on the Usage tab as
+   "This connection"): two rows "Downloaded" and "Uploaded" with `Format.bytes(...)`, and the current speed `Format.bytes(speed) + "/s"`.
+   Add strings (en and fa): `traffic_downloaded`, `traffic_uploaded`, `traffic_this_connection`, `traffic_speed`. Keep the design rules
+   of `UI_SPEC.md` (no blue, nothing about the server). Add the section to `UI_SPEC.md` (Home: connected state; Usage: this connection) so
+   iOS matches.
+5. Optional (ask the owner first): a running total across connections (add each session's final numbers to a value in
+   `AccountStore`; reset it on sign out). The server's `profiles[].totalRemaining` stays the real quota.
+6. Run the **Android APK** workflow (debug) and read the log; then test on a device: connect, browse, watch the numbers rise;
+   disconnect, the last numbers stay; connect again, they start from 0.
+
+**Prompt for a new chat** (paste it with the repo link `https://github.com/crazyfull/ArsPand-Android`):
+"Read CLAUDE.md and docs/ROADMAP.md, then do the task 'show the traffic of the connection (uploaded / downloaded)'. The core API is in
+ArsPandCore PR #16 (use `core_ref` = `traffic-counters` for the build until it is merged)."
+
 ## Open tasks (in order of likely priority)
 
 1. **Sessions in Usage.** Needs the server endpoint (see `SERVER_API.md`), then the core + UI work described there.
