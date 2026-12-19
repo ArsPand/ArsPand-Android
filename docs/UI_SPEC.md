@@ -5,62 +5,96 @@ contract: tokens, screens, texts and rules. Change it first, then both apps.
 
 ## Rules
 
-1. **No blue** anywhere. The palette is graphite / warm grey, green for "connected", amber for warnings, red for errors.
+1. **No blue** anywhere. The palette is near-black graphite, green for "connected" and the Connect button, amber for warnings,
+   red for errors and Disconnect.
 2. **The server details are private.** The address, port, protocol and SNI of a server entry are never shown, logged in the
    UI, or copied to the clipboard. A server is shown by its name, a flag and the country code only.
 3. **The name and the icon are placeholders.** The name lives in one place per app (Android: `app_name` in
    `res/values*/strings.xml`; iOS: the display name and `Localizable.strings`). The icon is `ic_shield` / one asset.
-4. Light and dark themes, English and Persian (RTL) from the start. Texts come from string resources, never inline.
+4. **Dark only** (`ALWAYS_DARK` in `ui/Theme.kt`; the light palette is kept in the code for a later decision). English and
+   Persian (RTL) from the start. Texts come from string resources, never inline.
 5. The password is never shown after it is entered, never logged, and stored only in the app-private store.
+6. **Small screens first.** Every screen must work on an iPhone 6s (375 x 667 pt) and on a 360 x 640 dp Android phone: content
+   scrolls, the main button (Connect / Disconnect / Sign in) never scrolls away, and sizes shrink when the screen is under
+   700 dp tall.
+7. **Errors are never hidden by the keyboard.** A message about a form sits between the fields and the button and scrolls
+   itself into view.
 
 ## Tokens
 
-| Token | Light | Dark |
-|---|---|---|
-| background | `#F6F5F3` | `#121212` |
-| surface (cards) | `#FFFFFF` | `#1C1C1E` |
-| surface muted / track | `#ECEAE6` | `#2A2A2C` |
-| outline | `#E0DDD8` | `#38383A` |
-| primary (buttons, selection) | `#2B2B2E` | `#ECECEC` |
-| on primary | `#FFFFFF` | `#121212` |
-| text | `#1C1B1F` | `#ECECEC` |
-| text muted | `#6B6862` | `#A1A09C` |
-| success (connected) | `#2E9E5B` | `#46C07A` |
-| warning | `#D98E04` | `#F0A826` |
-| error | `#C93B3B` | `#F2706F` |
+| Token | Dark (the app) |
+|---|---|
+| background | `#121214` |
+| surface (cards) | `#1A1A1D` |
+| surface muted / avatar | `#2A2A2E` |
+| outline / outline variant (card border) | `#3F3F45` / `#2A2A2F` |
+| selected server row | `#3A3B41` |
+| text | `#F3F3F5` |
+| text muted | `#9C9CA3` |
+| success (connected text, ring, dots) | `#4CD97B` |
+| connect button | `#0F9A48` (white text) |
+| disconnect button | `#C2454A` (white text) |
+| traffic ring track | `#4A4A4F` |
+| warning | `#E0A93B` |
+| upload arrow | `#F5A524` |
+| error | `#EF6B6B` (container `#3F2124`) |
 
 The exact values are in `ui/Theme.kt`; keep this table equal to it.
 
-Shape: cards 16 pt radius, buttons fully rounded, 1 pt outline, no shadows. Spacing: 20 pt screen margin, 16 pt between
-cards, 16 pt inside cards. Type: the platform font; titles semibold; body 14-16 pt.
+Shape: cards 18 pt radius, server rows and the big buttons 16 pt radius, 1 pt outline, no shadows. Spacing: 20 pt screen
+margin, 16 pt (12 pt on small screens) between cards, 16 pt inside cards. Type: the platform font; titles semibold; body
+14-16 pt.
 
 ## Screens
+
+### Loading (every start of the app that has a saved account)
+
+- The app mark, a spinner and "Loading your account…" until the server has answered the first request (at most 15 s).
+- If the server cannot be reached: a warning icon and the reason in words. **With saved data** the page adds "Showing your saved
+  data." and after about 2.5 s the app opens with that data (the Home page keeps a "Could not refresh" line). **Without saved
+  data** the page stays with **Try again** and **Use another account**.
+- A refused password goes straight to the Add account screen in re-auth mode.
 
 ### Add account (shown while there is no account, and again when the password is refused)
 
 - Title and one-line subtitle. A two-segment control: **Manual** | **Import code**.
-- Manual: Server (`host`, `host:port` or `https://host:port`; default port 443), Username, Password (show/hide). Button
-  **Sign in**.
+- Manual: Server (`host`, `host:port` or `https://host:port`; default port 443; **no sample text in the field**), Username,
+  Password (show/hide; the keyboard's Done signs in). Button **Sign in**.
 - Import code: a multi-line field for a Base64 JSON `{server, username, password[, seller]}`, a **Paste** button
   (reads the clipboard) and **Sign in**. A raw JSON is accepted too.
-- Errors are shown under the form in plain words: wrong user/password, account disabled, too many attempts, no network,
-  server error. A server that needs a seller name opens a dialog asking for it.
+- Errors are shown in a red box **above the Sign in button** (never below it, the keyboard would hide it), in plain words:
+  wrong user/password, account disabled, too many attempts, no network, server error. A server that needs a seller name opens
+  a dialog asking for it.
 - Re-auth mode (password refused by the server): the server and username are kept and shown, only the password is asked.
   **Use another account** clears everything.
 
-### Home
+### Home (not connected)
 
-1. Header: the app mark, name, tagline, and a bell with a dot when there are notices.
-2. Account card: avatar, username, Active / Disabled, and the number of shared users.
-3. Plan card: plan name, "Expires in N days" (or Expired / waiting / no time limit), the end date, and a ring with the
-   traffic left in the middle (green when unlimited, amber under 25%, red under 10%).
-4. Warning cards: account disabled; plan expired.
-5. Servers: a radio list of name + flag + country code. Selecting stores the choice. The list is locked while connecting
-   or connected. A refresh button syncs the account again.
-6. Connect button: **Connect** (idle) / spinner + "Connecting..." (tap to cancel) / green **Disconnect** with the elapsed
-   time (connected). A failure shows one line in red under the button.
-7. Notice banner: the newest notice (title and first line); tapping opens a dialog with all notices in the Markdown
-   subset of the API. Showing them reports them as seen.
+Scrolling content with the **Connect** button pinned to the bottom of the screen:
+
+1. Header: the app mark, the name with the app version under it, and a bell with a dot when there are notices. (A long press on
+   the name copies the diagnostic log, for support.)
+2. **Notice banner, first below the header:** the newest notice (title and first line); tapping opens a dialog with all notices
+   in the Markdown subset of the API. Showing them reports them as seen.
+3. Account card: avatar, username, the state with a dot, and the number of shared users. The state is **Active account**
+   (green) only when the account is enabled **and has an active plan**; otherwise **No active plan** (red; amber when a plan is
+   waiting) or **Account disabled** (red).
+4. Plan card: plan name, "Expires in N days" (or Expired / waiting / no time limit), the end date, and a ring with the
+   traffic left in the middle (green; amber under 25%, red under 10% or when expired).
+5. Warning cards: account disabled; **"Your plan has expired"** (short, no "may not work").
+6. Servers: a list of name + flag + country code; the selected row is lighter and has a green bar at its start. Selecting
+   stores the choice. The list is locked while connecting. A refresh button syncs the account again.
+7. Connect button (green, rounded rectangle): **Connect** / spinner + "Connecting..." (tap to cancel). **It is disabled without
+   an enabled account and an active plan.** A failure shows one line in red under the button.
+
+### Connected (Home while the VPN is connected)
+
+Scrolling content with the red **Disconnect** button pinned to the bottom:
+
+- The big green shield with a check mark, and "Connected" under it.
+- A card with: **Server** (name and flag), **Account** (username), **Duration** (`00:12:34`); a divider; then **Downloaded**
+  (green arrow) and **Uploaded** (orange arrow) of this connection.
+- The bottom bar stays; the other tabs work as usual.
 
 ### Usage
 
@@ -71,17 +105,17 @@ cards, 16 pt inside cards. Type: the platform font; titles semibold; body 14-16 
 
 ### Plans
 
-Every plan of the account, active first: name, status chip (Active green, Waiting amber, Expired grey), traffic
-(left of total), valid-for, started, and the end or expiry date.
+Every plan of the account, active first: name, status chip (Active green, Waiting amber, **Expired red**), traffic as
+**"used of total used"** with a thin bar (the same for an expired plan), valid-for, started, and the end or expiry date.
 
-### About
+### Account
 
-App mark, name, version, engine API version; the signed-in account with **Refresh** and **Sign out** (confirmation
-dialog); **Copy the diagnostic log**.
+Only what belongs to the signed-in user: avatar, username, the account state (as on Home), shared users, the current plan, and
+**Sign out** (confirmation dialog). **Change password** will be added here. No app info, no refresh button, no diagnostics.
 
 ### Navigation
 
-Bottom bar with four tabs: Home, Usage, Plans, About. The selected tab has a muted-surface indicator, not a colored one.
+Bottom bar with four tabs: Home, Usage, Plans, Account. The selected tab has a muted-surface indicator, not a colored one.
 
 ## Behaviour both apps share
 

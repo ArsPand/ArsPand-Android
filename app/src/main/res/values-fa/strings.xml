@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">آرس‌پند</string>
-    <string name="app_tagline">امن • سریع • پایدار</string>
     <string name="notification_channel">وضعیت VPN</string>
     <string name="notification_connected">متصل است</string>
     <string name="notification_connecting">در حال اتصال…</string>
@@ -9,13 +8,11 @@
     <string name="action_cancel">انصراف</string>
     <string name="action_continue">ادامه</string>
     <string name="action_ok">باشه</string>
-    <string name="action_refresh">به‌روزرسانی</string>
     <string name="add_title">افزودن حساب</string>
     <string name="add_subtitle">برای شروع استفاده از VPN وارد شوید</string>
     <string name="tab_manual">دستی</string>
     <string name="tab_import">کد ورود</string>
     <string name="field_server">آدرس سرور</string>
-    <string name="field_server_hint">vpn.example.com یا vpn.example.com:2053</string>
     <string name="field_username">نام کاربری</string>
     <string name="field_password">رمز عبور</string>
     <string name="field_seller">نام فروشنده</string>
@@ -55,7 +52,6 @@
     <string name="traffic_total">کل</string>
     <string name="traffic_left">باقی‌مانده</string>
     <string name="traffic_unlimited">نامحدود</string>
-    <string name="traffic_of">از %1$s</string>
     <string name="servers_title">انتخاب سرور</string>
     <string name="servers_empty">هنوز سروری نیست. دکمه‌ی به‌روزرسانی را بزنید یا از ارائه‌دهنده بپرسید.</string>
     <string name="servers_locked">برای تغییر سرور، اتصال را قطع کنید.</string>
@@ -63,7 +59,6 @@
     <string name="connecting">در حال اتصال…</string>
     <string name="connected">متصل</string>
     <string name="tap_to_cancel">برای لغو بزنید</string>
-    <string name="connected_for">%1$s است متصل هستید</string>
     <string name="vpn_permission_denied">برای اتصال، مجوز VPN لازم است.</string>
     <string name="fail_engine">موتور VPN راه‌اندازی نشد.</string>
     <string name="fail_core">اتصال به سرور ناخواسته قطع شد.</string>
@@ -72,12 +67,11 @@
     <string name="fail_permission">راه‌اندازی VPN روی این گوشی ممکن نشد.</string>
     <string name="sync_failed">به‌روزرسانی نشد. داده‌های ذخیره‌شده نمایش داده می‌شود.</string>
     <string name="account_disabled_hint">حساب شما غیرفعال است. با ارائه‌دهنده تماس بگیرید.</string>
-    <string name="plan_expired_hint">پلن شما تمام شده است. ممکن است اتصال برقرار نشود.</string>
+    <string name="plan_expired_hint">پلن شما تمام شده است</string>
     <string name="notices_title">پیام‌ها</string>
     <string name="tab_home">خانه</string>
     <string name="tab_usage">مصرف</string>
     <string name="tab_plans">پلن‌ها</string>
-    <string name="tab_about">درباره</string>
     <string name="usage_title">مصرف</string>
     <string name="usage_traffic">ترافیک</string>
     <string name="usage_used">مصرف‌شده</string>
@@ -95,17 +89,22 @@
     <string name="status_expired">منقضی</string>
     <string name="plan_started">شروع: %1$s</string>
     <string name="plan_valid_for">اعتبار: %1$s</string>
-    <string name="about_title">درباره</string>
-    <string name="about_version">نسخه %1$s</string>
-    <string name="about_engine">موتور %1$s</string>
-    <string name="about_account">حساب</string>
-    <string name="about_signed_in">وارد شده با %1$s</string>
     <string name="action_sign_out">خروج از حساب</string>
     <string name="sign_out_title">خروج از حساب؟</string>
     <string name="sign_out_body">حساب و سرورهای ذخیره‌شده از این گوشی پاک می‌شود.</string>
-    <string name="about_diagnostics">عیب‌یابی</string>
-    <string name="action_copy_log">کپی گزارش عیب‌یابی</string>
     <string name="log_copied">گزارش کپی شد</string>
+    <string name="tab_account">حساب</string>
+    <string name="account_title">حساب</string>
+    <string name="account_plan">پلن</string>
+    <string name="account_no_plan">پلن فعال ندارد</string>
+    <string name="loading_account">در حال دریافت اطلاعات حساب…</string>
+    <string name="loading_using_saved">اطلاعات ذخیره‌شده نمایش داده می‌شود.</string>
+    <string name="action_retry">تلاش دوباره</string>
+    <string name="connection_server">سرور</string>
+    <string name="connection_duration">مدت اتصال</string>
+    <string name="traffic_downloaded">دانلود شده</string>
+    <string name="traffic_uploaded">آپلود شده</string>
+    <string name="traffic_used_of">%1$s از %2$s مصرف شده</string>
     <plurals name="duration_days">
         <item quantity="one">%d روز</item>
         <item quantity="other">%d روز</item>

@@ -1,5 +1,6 @@
 package io.github.crazyfull.arspand.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +15,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -26,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -58,6 +64,7 @@ import kotlinx.coroutines.launch
 fun AddAccountScreen(reauth: Boolean) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
+    val compact = isCompactHeight()
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var server by rememberSaveable { mutableStateOf(if (reauth) Repository.savedServer else "") }
@@ -121,9 +128,9 @@ fun AddAccountScreen(reauth: Boolean) {
                 .padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(24.dp))
-            AppMark(size = 72.dp)
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(if (compact) 4.dp else 24.dp))
+            AppMark(size = if (compact) 56.dp else 72.dp)
+            Spacer(Modifier.height(if (compact) 12.dp else 20.dp))
             Text(
                 text = stringResource(if (reauth) R.string.reauth_title else R.string.add_title),
                 style = MaterialTheme.typography.headlineMedium,
@@ -135,7 +142,7 @@ fun AddAccountScreen(reauth: Boolean) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(if (compact) 18.dp else 28.dp))
 
             if (!reauth) {
                 Segmented(
@@ -153,9 +160,8 @@ fun AddAccountScreen(reauth: Boolean) {
                         onValueChange = { server = it },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.field_server)) },
-                        placeholder = { Text(stringResource(R.string.field_server_hint)) },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
                         shape = MaterialTheme.shapes.medium,
                     )
                     Spacer(Modifier.height(12.dp))
@@ -165,7 +171,7 @@ fun AddAccountScreen(reauth: Boolean) {
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.field_username)) },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
                         shape = MaterialTheme.shapes.medium,
                     )
                     Spacer(Modifier.height(12.dp))
@@ -177,7 +183,8 @@ fun AddAccountScreen(reauth: Boolean) {
                     label = { Text(stringResource(R.string.field_password)) },
                     singleLine = true,
                     visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { signIn(server, username, password, "") }),
                     trailingIcon = {
                         TextButton(onClick = { showPassword = !showPassword }) {
                             Text(stringResource(if (showPassword) R.string.hide_password else R.string.show_password))
@@ -185,7 +192,12 @@ fun AddAccountScreen(reauth: Boolean) {
                     },
                     shape = MaterialTheme.shapes.medium,
                 )
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(16.dp))
+                // the message sits between the fields and the button, so the keyboard never covers it
+                if (error != null) {
+                    ErrorBanner(error ?: "")
+                    Spacer(Modifier.height(12.dp))
+                }
                 PrimaryAction(
                     text = stringResource(R.string.action_sign_in),
                     busy = busy,
@@ -226,6 +238,10 @@ fun AddAccountScreen(reauth: Boolean) {
                     Text(stringResource(R.string.action_paste))
                 }
                 Spacer(Modifier.height(12.dp))
+                if (error != null) {
+                    ErrorBanner(error ?: "")
+                    Spacer(Modifier.height(12.dp))
+                }
                 PrimaryAction(
                     text = stringResource(R.string.action_import_sign_in),
                     busy = busy,
@@ -238,16 +254,6 @@ fun AddAccountScreen(reauth: Boolean) {
                             signIn(parsed.server, parsed.username, parsed.password, parsed.seller)
                         }
                     },
-                )
-            }
-
-            if (error != null) {
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = error ?: "",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 
@@ -293,13 +299,42 @@ fun AddAccountScreen(reauth: Boolean) {
     }
 }
 
+/**
+ * An error under the fields. It scrolls itself into view when it appears: with the keyboard open the screen is short, and
+ * a message below the button would be hidden behind the keyboard.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ErrorBanner(text: String) {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(text) { requester.bringIntoView() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(requester)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.errorContainer)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppIcon(R.drawable.ic_warning, tint = MaterialTheme.colorScheme.error, size = 20.dp)
+        Spacer(Modifier.size(10.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
 @Composable
 private fun PrimaryAction(text: String, busy: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = !busy,
         modifier = Modifier.fillMaxWidth().height(54.dp),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.medium,
     ) {
         if (busy) {
             CircularProgressIndicator(

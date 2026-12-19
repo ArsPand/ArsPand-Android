@@ -53,6 +53,8 @@ object ArsPandNative {
     @JvmStatic external fun coreConnectedTunnels(handle: Long): Int
     @JvmStatic external fun coreAuthRefused(handle: Long): Int
     @JvmStatic external fun coreSetScreenOff(handle: Long, screenOff: Boolean)
+    @JvmStatic external fun coreUploadedBytes(handle: Long): Long
+    @JvmStatic external fun coreDownloadedBytes(handle: Long): Long
 
     // ---- String versions ----
     private fun bytes(text: String): ByteArray = text.toByteArray(Charsets.UTF_8)

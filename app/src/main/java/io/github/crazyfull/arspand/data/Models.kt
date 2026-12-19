@@ -36,6 +36,11 @@ data class Account(
     val sharedUsers: Int,
     val profiles: List<Profile>,
 ) {
+    val hasActivePlan: Boolean get() = profiles.any { it.isActive }
+
+    /** Connecting needs an enabled account and a plan that is active now (an expired or waiting plan is not enough). */
+    val canConnect: Boolean get() = enable && hasActivePlan
+
     /** The plan to show first: the active one, else the next that waits, else the newest. */
     val currentProfile: Profile?
         get() = profiles.firstOrNull { it.isActive } ?: profiles.firstOrNull { it.isWaiting } ?: profiles.firstOrNull()

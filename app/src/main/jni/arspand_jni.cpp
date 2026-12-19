@@ -20,7 +20,7 @@ namespace {
 
 JavaVM* g_vm = nullptr;
 
-// ---- the log of the library, kept so the app can show / copy it (About -> diagnostic log) ----
+// ---- the log of the library, kept so the app can show / copy it (long-press the app name on Home -> copy the diagnostic log) ----
 std::mutex g_logMutex;
 std::deque<std::string> g_logLines;
 const size_t MaxLogLines = 600;
@@ -357,6 +357,17 @@ NATIVE(void, coreSetScreenOff)(JNIEnv*, jclass, jlong handle, jboolean screenOff
 {
     if (handle)
         arspand_core_set_screen_off(asCore(handle), screenOff ? 1 : 0);
+}
+
+// The payload of the connection so far (needs an ArsPandCore with the traffic counters, see docs/ROADMAP.md).
+NATIVE(jlong, coreUploadedBytes)(JNIEnv*, jclass, jlong handle)
+{
+    return handle ? static_cast<jlong>(arspand_core_uploaded_bytes(asCore(handle))) : 0;
+}
+
+NATIVE(jlong, coreDownloadedBytes)(JNIEnv*, jclass, jlong handle)
+{
+    return handle ? static_cast<jlong>(arspand_core_downloaded_bytes(asCore(handle))) : 0;
 }
 
 } // extern "C"

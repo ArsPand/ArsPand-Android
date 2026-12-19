@@ -1,6 +1,8 @@
 package io.github.crazyfull.arspand.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,7 +59,7 @@ private fun PlanItem(profile: Profile) {
     val (statusText, statusColor) = when {
         profile.isActive -> stringResource(R.string.status_active) to Ars.colors.success
         profile.isWaiting -> stringResource(R.string.status_waiting) to Ars.colors.warning
-        else -> stringResource(R.string.status_expired) to MaterialTheme.colorScheme.onSurfaceVariant
+        else -> stringResource(R.string.status_expired) to MaterialTheme.colorScheme.error      // expired: the red family
     }
     ArsCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -68,11 +73,18 @@ private fun PlanItem(profile: Profile) {
                 StatusChip(statusText, statusColor)
             }
             if (profile.hasTotalLimit) {
-                val traffic = if (profile.isExpired)
-                    Format.bytes(profile.totalLimit)
-                else
-                    Format.bytes(profile.totalRemaining.coerceAtLeast(0)) + " " + stringResource(R.string.traffic_of, Format.bytes(profile.totalLimit))
-                Detail(stringResource(R.string.usage_traffic), traffic)
+                // how much was used out of how much (the same for an expired plan)
+                Detail(
+                    stringResource(R.string.usage_traffic),
+                    stringResource(R.string.traffic_used_of, Format.bytes(profile.totalUsed), Format.bytes(profile.totalLimit)),
+                )
+                val barColor = when {
+                    profile.isExpired -> MaterialTheme.colorScheme.outline
+                    profile.usedFraction > 0.9f -> MaterialTheme.colorScheme.error
+                    profile.usedFraction > 0.75f -> Ars.colors.warning
+                    else -> Ars.colors.success
+                }
+                UsageBar(profile.usedFraction, barColor)
             } else {
                 Detail(stringResource(R.string.usage_traffic), stringResource(R.string.traffic_unlimited))
             }
@@ -85,6 +97,26 @@ private fun PlanItem(profile: Profile) {
             else if (profile.isActive && profile.expiresAt > 0)
                 Detail(stringResource(R.string.plan_ends, Format.dateTime(profile.expiresAt)), null)
         }
+    }
+}
+
+/** A thin bar: [fraction] 0..1 of it is filled. */
+@Composable
+private fun UsageBar(fraction: Float, color: Color) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(6.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .height(6.dp)
+                .clip(CircleShape)
+                .background(color),
+        )
     }
 }
 
