@@ -11,7 +11,7 @@ contract: tokens, screens, texts and rules. Change it first, then both apps.
    UI, or copied to the clipboard. A server is shown by its name, a flag and the country code only.
 3. **The name and the icon are placeholders.** The name lives in one place per app (Android: `app_name` in
    `res/values*/strings.xml`; iOS: the display name and `Localizable.strings`). The icon is `ic_shield` / one asset.
-4. **Dark only** (`ALWAYS_DARK` in `ui/Theme.kt`; the light palette is kept in the code for a later decision). English and
+4. **The app follows the theme of the phone** (dark or light, the same layout and the same greens and reds). English and
    Persian (RTL) from the start. Texts come from string resources, never inline.
 5. The password is never shown after it is entered, never logged, and stored only in the app-private store.
 6. **Small screens first.** Every screen must work on an iPhone 6s (375 x 667 pt) and on a 360 x 640 dp Android phone: content
@@ -22,22 +22,22 @@ contract: tokens, screens, texts and rules. Change it first, then both apps.
 
 ## Tokens
 
-| Token | Dark (the app) |
-|---|---|
-| background | `#121214` |
-| surface (cards) | `#1A1A1D` |
-| surface muted / avatar | `#2A2A2E` |
-| outline / outline variant (card border) | `#3F3F45` / `#2A2A2F` |
-| selected server row | `#3A3B41` |
-| text | `#F3F3F5` |
-| text muted | `#9C9CA3` |
-| success (connected text, ring, dots) | `#4CD97B` |
-| connect button | `#0F9A48` (white text) |
-| disconnect button | `#C2454A` (white text) |
-| traffic ring track | `#4A4A4F` |
-| warning | `#E0A93B` |
-| upload arrow | `#F5A524` |
-| error | `#EF6B6B` (container `#3F2124`) |
+| Token | Dark | Light |
+|---|---|---|
+| background | `#121214` | `#F3F4F6` |
+| surface (cards) | `#1A1A1D` | `#FFFFFF` |
+| surface muted / avatar | `#2A2A2E` | `#E8E9ED` |
+| outline / outline variant (card border) | `#3F3F45` / `#2A2A2F` | `#C9CBD2` / `#E3E4E9` |
+| selected server row | `#3A3B41` | `#E4E6EB` |
+| text | `#F3F3F5` | `#17181B` |
+| text muted | `#9C9CA3` | `#666A73` |
+| success (connected text, ring, dots) | `#4CD97B` | `#14893F` |
+| connect button | `#0F9A48` (white text) | `#0F9A48` (white text) |
+| disconnect button | `#C2454A` (white text) | `#C2454A` (white text) |
+| traffic ring track | `#4A4A4F` | `#D9DBE1` |
+| warning | `#E0A93B` | `#B7791F` |
+| upload arrow | `#F5A524` | `#D97706` |
+| error | `#EF6B6B` (container `#3F2124`) | `#C73E3E` (container `#FBE4E4`) |
 
 The exact values are in `ui/Theme.kt`; keep this table equal to it.
 
@@ -50,9 +50,9 @@ margin, 16 pt (12 pt on small screens) between cards, 16 pt inside cards. Type: 
 ### Loading (every start of the app that has a saved account)
 
 - The app mark, a spinner and "Loading your account…" until the server has answered the first request (at most 15 s).
-- If the server cannot be reached: a warning icon and the reason in words. **With saved data** the page adds "Showing your saved
-  data." and after about 2.5 s the app opens with that data (the Home page keeps a "Could not refresh" line). **Without saved
-  data** the page stays with **Try again** and **Use another account**.
+- If the server cannot be reached: a warning icon and the reason in words. **The page never closes by itself.** It has
+  **Try again**; **with saved data** also **Continue with saved data** (the app opens with that data, the Home page keeps a
+  "Could not refresh" line); **without saved data** also **Use another account**. If a later try succeeds, the app opens.
 - A refused password goes straight to the Add account screen in re-auth mode.
 
 ### Add account (shown while there is no account, and again when the password is refused)
@@ -72,20 +72,19 @@ margin, 16 pt (12 pt on small screens) between cards, 16 pt inside cards. Type: 
 
 Scrolling content with the **Connect** button pinned to the bottom of the screen:
 
-1. Header: the app mark, the name with the app version under it, and a bell with a dot when there are notices. (A long press on
+1. Header: the app mark, the name with the app version under it, and a bell with a red dot while there is a notice the user has not opened yet (opening them clears the dot for good, also after a restart; the opened ids are kept on the phone per account). (A long press on
    the name copies the diagnostic log, for support.)
 2. **Notice banner, first below the header:** the newest notice (title and first line); tapping opens a dialog with all notices
    in the Markdown subset of the API. Showing them reports them as seen.
 3. Account card: avatar, username, the state with a dot, and the number of shared users. The state is **Active account**
-   (green) only when the account is enabled **and has an active plan**; otherwise **No active plan** (red; amber when a plan is
-   waiting) or **Account disabled** (red).
+   (green) only when the account is enabled **and has an active plan**; otherwise **Plan ready** (green; a plan waits and starts with the connection), **No active plan** (red) or **Account disabled** (red).
 4. Plan card: plan name, "Expires in N days" (or Expired / waiting / no time limit), the end date, and a ring with the
    traffic left in the middle (green; amber under 25%, red under 10% or when expired).
 5. Warning cards: account disabled; **"Your plan has expired"** (short, no "may not work").
-6. Servers: a list of name + flag + country code; the selected row is lighter and has a green bar at its start. Selecting
+6. Servers: a list of name + flag (no country name or code: the flag says it); the selected row is lighter and has a green bar at its start. Selecting
    stores the choice. The list is locked while connecting. A refresh button syncs the account again.
-7. Connect button (green, rounded rectangle): **Connect** / spinner + "Connecting..." (tap to cancel). **It is disabled without
-   an enabled account and an active plan.** A failure shows one line in red under the button.
+7. Connect button (green, rounded rectangle): **Connect** / spinner + "Connecting… N s" (tap to cancel; after 8 s a hint says that the app keeps retrying by itself every few seconds). **It is disabled without
+   an enabled account and a plan that is active or waiting; with neither, the app asks the server again every 30 s, so a plan added in the panel unlocks the button without a manual refresh.** A failure shows one line in red under the button.
 
 ### Connected (Home while the VPN is connected)
 

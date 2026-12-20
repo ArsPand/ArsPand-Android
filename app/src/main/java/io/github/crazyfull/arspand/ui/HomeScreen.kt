@@ -29,7 +29,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,11 +44,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.crazyfull.arspand.ArsPandNative
-import io.github.crazyfull.arspand.BuildConfig
+import io.github.crazyfull.arspand.AppInfo
 import io.github.crazyfull.arspand.R
 import io.github.crazyfull.arspand.data.Account
 import io.github.crazyfull.arspand.data.Format
@@ -57,6 +60,7 @@ import io.github.crazyfull.arspand.data.ServerEntry
 import io.github.crazyfull.arspand.vpn.FailReason
 import io.github.crazyfull.arspand.vpn.VpnState
 import io.github.crazyfull.arspand.vpn.VpnStatus
+import kotlinx.coroutines.delay
 
 /**
  * Home. While the VPN is connected it is the connected page ([ConnectedScreen]); otherwise it is the page with the messages,
@@ -77,6 +81,7 @@ private fun IdleHome(vpn: VpnState, onConnect: () -> Unit, onDisconnect: () -> U
     val snapshot by Repository.snapshot.collectAsStateWithLifecycle()
     val selectedId by Repository.selectedServerId.collectAsStateWithLifecycle()
     val sync by Repository.syncInfo.collectAsStateWithLifecycle()
+    val seen by Repository.seenNotices.collectAsStateWithLifecycle()
     val compact = isCompactHeight()
     val gap = if (compact) 12.dp else 16.dp
 
@@ -93,6 +98,15 @@ private fun IdleHome(vpn: VpnState, onConnect: () -> Unit, onDisconnect: () -> U
     // no connecting without an active plan (and an enabled account)
     val canConnect = account?.canConnect == true && !noServer
 
+    // no usable plan: the user is probably adding one in the panel; look again from time to time
+    val waitingForPlan = account != null && account.enable && !account.canConnect
+    LaunchedEffect(waitingForPlan) {
+        while (waitingForPlan) {
+            delay(30000)
+            Repository.refresh()
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -103,7 +117,7 @@ private fun IdleHome(vpn: VpnState, onConnect: () -> Unit, onDisconnect: () -> U
             verticalArrangement = Arrangement.spacedBy(gap),
         ) {
             Spacer(Modifier.height(4.dp))
-            HomeHeader(hasNotices = notices.isNotEmpty(), compact = compact, onBell = { showNotices = true })
+            HomeHeader(hasUnread = notices.any { it.id !in seen }, compact = compact, onBell = { showNotices = true })
 
             // the messages of the provider come first: they are what the user must not miss
             if (notices.isNotEmpty())
@@ -111,7 +125,7 @@ private fun IdleHome(vpn: VpnState, onConnect: () -> Unit, onDisconnect: () -> U
 
             if (account != null) {
                 AccountCard(account)
-                PlanCard(account.currentProfile, compact)
+                PlanCard(account.currentProfile, startsOnConnect = !account.hasActivePlan, compact = compact)
             }
 
             if (disabled)
@@ -147,8 +161,8 @@ private fun IdleHome(vpn: VpnState, onConnect: () -> Unit, onDisconnect: () -> U
     }
 
     if (showNotices && notices.isNotEmpty()) {
-        // they are on the screen now: the server counts them
-        notices.forEach { n -> Repository.noticeShown(n.id) }
+        // they are on the screen now: they count as read (the red dot goes away for good) and the server counts them
+        LaunchedEffect(notices) { notices.forEach { n -> Repository.noticeShown(n.id) } }
         AlertDialog(
             onDismissRequest = { showNotices = false },
             title = { Text(stringResource(R.string.notices_title)) },
@@ -166,7 +180,7 @@ private fun IdleHome(vpn: VpnState, onConnect: () -> Unit, onDisconnect: () -> U
 }
 
 @Composable
-private fun HomeHeader(hasNotices: Boolean, compact: Boolean, onBell: () -> Unit) {
+private fun HomeHeader(hasUnread: Boolean, compact: Boolean, onBell: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val logCopied = stringResource(R.string.log_copied)
@@ -192,7 +206,7 @@ private fun HomeHeader(hasNotices: Boolean, compact: Boolean, onBell: () -> Unit
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = BuildConfig.VERSION_NAME,
+                text = AppInfo.versionName,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -202,7 +216,7 @@ private fun HomeHeader(hasNotices: Boolean, compact: Boolean, onBell: () -> Unit
             contentAlignment = Alignment.Center,
         ) {
             AppIcon(R.drawable.ic_bell, tint = MaterialTheme.colorScheme.onBackground)
-            if (hasNotices) {
+            if (hasUnread) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -283,7 +297,7 @@ fun secondsLeft(profile: Profile): Long {
 }
 
 @Composable
-private fun PlanCard(profile: Profile?, compact: Boolean) {
+private fun PlanCard(profile: Profile?, startsOnConnect: Boolean, compact: Boolean) {
     val res = LocalContext.current.resources
     ArsCard(modifier = Modifier.fillMaxWidth()) {
         if (profile == null) {
@@ -316,6 +330,7 @@ private fun PlanCard(profile: Profile?, compact: Boolean) {
                 Spacer(Modifier.height(4.dp))
                 val timeLine = when {
                     profile.isExpired -> stringResource(R.string.plan_expired)
+                    profile.isWaiting && startsOnConnect -> stringResource(R.string.plan_starts_on_connect)
                     profile.isWaiting -> stringResource(R.string.plan_waiting)
                     profile.timeUnlimited -> stringResource(R.string.plan_unlimited_time)
                     else -> stringResource(R.string.plan_expires_in, Format.duration(res, secondsLeft(profile)))
@@ -437,7 +452,7 @@ private fun ServersSection(
     }
 }
 
-/** A server: a small bar at the start (green when selected), the name, the flag and the country code. */
+/** A server: a small bar at the start (green when selected), the name and the flag (no country name or code: the flag says it). */
 @Composable
 private fun ServerRow(server: ServerEntry, selected: Boolean, enabled: Boolean, compact: Boolean, onClick: () -> Unit) {
     Surface(
@@ -471,14 +486,6 @@ private fun ServerRow(server: ServerEntry, selected: Boolean, enabled: Boolean, 
             )
             Spacer(Modifier.width(10.dp))
             Text(text = Format.flag(server.country), style = MaterialTheme.typography.titleLarge)
-            if (server.country.isNotEmpty()) {
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = server.country.uppercase(),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }
@@ -491,6 +498,15 @@ private fun ConnectArea(vpn: VpnState, enabled: Boolean, onConnect: () -> Unit, 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (vpn is VpnState.Connecting) {
+            // seconds since the connecting began (this branch enters the composition when it begins)
+            var seconds by remember { mutableLongStateOf(0L) }
+            LaunchedEffect(Unit) {
+                val start = System.currentTimeMillis()
+                while (true) {
+                    seconds = (System.currentTimeMillis() - start) / 1000
+                    delay(1000)
+                }
+            }
             Button(
                 onClick = onDisconnect,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -502,12 +518,14 @@ private fun ConnectArea(vpn: VpnState, enabled: Boolean, onConnect: () -> Unit, 
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.width(12.dp))
-                Text(text = stringResource(R.string.connecting), style = MaterialTheme.typography.titleMedium)
+                Text(text = stringResource(R.string.connecting_seconds, seconds.toInt()), style = MaterialTheme.typography.titleMedium)
             }
             Text(
-                text = stringResource(R.string.tap_to_cancel),
+                // after a few seconds say what is going on: the app keeps trying by itself, with a growing pause (up to 10 s)
+                text = stringResource(if (seconds >= 8) R.string.connecting_slow else R.string.tap_to_cancel),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         } else {
             Button(

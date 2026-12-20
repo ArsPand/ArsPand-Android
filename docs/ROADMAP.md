@@ -2,6 +2,10 @@
 
 ## Done
 
+* Round 2 fixes: a waiting plan lets the user connect (and the app asks again every 30 s while no plan is usable), the server
+  row is name + flag, "Connecting… N s" with a hint, the loading page stays on failure (Try again / Continue with saved data),
+  the bell dot clears once the notices were opened, the app version (`version.properties` -> UI, APK, API), and the app
+  follows the phone's light/dark theme.
 * UI redesign: dark theme, a Connected page, a loading page at start, Connect pinned at the bottom, notices on top, plan-aware
   account state, red Expired badge and "used of total" on Plans, Account tab (user info + Sign out only), small-screen layout,
   errors above the keyboard on the login screen (`docs/UI_SPEC.md` is the contract).
@@ -25,19 +29,21 @@ quota).
 
 ## Open tasks (in order of likely priority)
 
-1. **Sessions in Usage.** Needs the server endpoint (see `SERVER_API.md`), then the core + UI work described there.
-2. **Release build check.** Run the workflow with `build_type=release` once, and set up the signing secrets
+1. **Show the real time of the next connect try.** The core retries by itself (0.5 s, doubling to 10 s; 30 s after a refused login) but does not tell the app when. Add a core API (attempt number and time of the next try) so the Connecting button can count down instead of the generic hint.
+2. **MikroBase must document and handle `platform` / `appVersion`** in `docs/VPN_APP_API.md` (needs ArsPandCore PR "Send the app platform and version" merged).
+3. **Sessions in Usage.** Needs the server endpoint (see `SERVER_API.md`), then the core + UI work described there.
+4. **Release build check.** Run the workflow with `build_type=release` once, and set up the signing secrets
    (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
-3. **Password storage:** move the password from SharedPreferences to the Android Keystore (EncryptedSharedPreferences or
+5. **Password storage:** move the password from SharedPreferences to the Android Keystore (EncryptedSharedPreferences or
    Keystore-wrapped).
-4. **Rename and icon:** when the final name and icon exist, change `app_name` (both `strings.xml`), the launcher icons
+6. **Rename and icon:** when the final name and icon exist, change `app_name` (both `strings.xml`), the launcher icons
    (`mipmap-anydpi-*`, `ic_launcher_foreground`, `ic_notification`, `ic_shield`) and the `applicationId` if needed.
-5. **Always-on VPN / reconnect:** reconnect after a network change or boot, and a "Block connections without VPN" hint.
-6. **Per-app / split tunnelling** (optional product decision).
-7. **Notifications permission UX** (Android 13+): currently asked at the first Connect; a "no" does not block the VPN.
-8. **Tests:** unit tests for `ImportCode`, `VpnSnapshot.parse`, `Markdown`, `Format`; an instrumented smoke test.
-9. **Accessibility pass** (content descriptions, TalkBack order, font scale), and a tablet / landscape layout.
-10. **iOS app:** build it from `docs/UI_SPEC.md` and the same ArsPandCore C API (xcframework; Network Extension notes are
+7. **Always-on VPN / reconnect:** reconnect after a network change or boot, and a "Block connections without VPN" hint.
+8. **Per-app / split tunnelling** (optional product decision).
+9. **Notifications permission UX** (Android 13+): currently asked at the first Connect; a "no" does not block the VPN.
+10. **Tests:** unit tests for `ImportCode`, `VpnSnapshot.parse`, `Markdown`, `Format`; an instrumented smoke test.
+11. **Accessibility pass** (content descriptions, TalkBack order, font scale), and a tablet / landscape layout.
+12. **iOS app:** build it from `docs/UI_SPEC.md` and the same ArsPandCore C API (xcframework; Network Extension notes are
     in `netRectorClient/docs/ios-network-extension-guide.md`). Keep the two UIs identical.
 
 ## Known limitations and risks

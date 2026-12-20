@@ -98,7 +98,6 @@
     <string name="account_plan">Plan</string>
     <string name="account_no_plan">No active plan</string>
     <string name="loading_account">Loading your account…</string>
-    <string name="loading_using_saved">Showing your saved data.</string>
     <string name="action_retry">Try again</string>
     <string name="connection_server">Server</string>
     <string name="connection_duration">Duration</string>
@@ -117,4 +116,9 @@
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
     </plurals>
+    <string name="account_plan_ready">Plan ready</string>
+    <string name="plan_starts_on_connect">Starts when you connect</string>
+    <string name="connecting_seconds">Connecting… %d s</string>
+    <string name="connecting_slow">Still trying. The app retries by itself every few seconds. Check your internet; tap to cancel.</string>
+    <string name="action_continue_saved">Continue with saved data</string>
 </resources>

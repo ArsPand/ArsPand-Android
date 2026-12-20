@@ -255,6 +255,16 @@ NATIVE(void, authSetSeller)(JNIEnv* env, jclass, jlong handle, jbyteArray seller
         arspand_auth_set_seller(asAuth(handle), fromBytes(env, seller).c_str());
 }
 
+// The app version for the server (the "appVersion" / "platform" fields of every sync). It needs an ArsPandCore that has
+// arspand_auth_set_client_info; the symbol is weak, so a core without it still links and simply does not send the version.
+extern "C" void arspand_auth_set_client_info(ArsPandAuth* auth, const char* platform, const char* version) __attribute__((weak));
+
+NATIVE(void, authSetClientInfo)(JNIEnv* env, jclass, jlong handle, jbyteArray platform, jbyteArray version)
+{
+    if (handle && arspand_auth_set_client_info)
+        arspand_auth_set_client_info(asAuth(handle), fromBytes(env, platform).c_str(), fromBytes(env, version).c_str());
+}
+
 NATIVE(jint, authSync)(JNIEnv*, jclass, jlong handle)
 {
     return handle ? arspand_auth_sync(asAuth(handle)) : ARSPAND_BAD_REQUEST;

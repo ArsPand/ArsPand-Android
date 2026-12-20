@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The app is dark only (ALWAYS_DARK in ui/Theme.kt): the window shows the dark background before Compose draws -->
-    <color name="window_background">#FF121214</color>
+    <!-- Shown by the window before Compose draws: light here, dark in values-night (the app follows the phone's theme) -->
+    <color name="window_background">#FFF3F4F6</color>
     <color name="icon_background">#FF232321</color>
 </resources>

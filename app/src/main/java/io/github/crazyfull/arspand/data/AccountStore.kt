@@ -40,6 +40,11 @@ class AccountStore(context: Context) {
         get() = prefs.getBoolean("needsPassword", false)
         set(value) { prefs.edit().putBoolean("needsPassword", value).apply() }
 
+    /** The ids of the notices the user has opened (the red dot of the bell is for the others). */
+    var seenNotices: Set<Long>
+        get() = (prefs.getString("seenNotices", "") ?: "").split(',').mapNotNull { it.toLongOrNull() }.toSet()
+        set(value) { prefs.edit().putString("seenNotices", value.joinToString(",")).apply() }
+
     val hasAccount: Boolean get() = server.isNotEmpty() && username.isNotEmpty()
 
     fun clear() {

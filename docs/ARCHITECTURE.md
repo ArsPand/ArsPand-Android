@@ -115,5 +115,14 @@ secrets `ANDROID_KEYSTORE_*`); without them the release APK is signed with the d
 Gotchas already met:
 * The core installs its header in `include/ArsPandCore/`, so `Android.mk` exports that directory.
 * `buildConfig true` is needed for `BuildConfig.VERSION_NAME` (AGP 8 disables it by default).
+
+## App version
+
+One place: `version.properties` in the repo root (`versionName`, `versionCode`). `app/build.gradle` reads it, so it is the
+version of the APK (and of the Play/system "App info"). The code reads it only through `AppInfo.versionName`
+(`BuildConfig.VERSION_NAME`): the Home header shows it, and `ArsPandNative.createAuth` passes it with `AppInfo.PLATFORM`
+(`android`) to the core (`authSetClientInfo` -> `arspand_auth_set_client_info`), which sends `platform` and `appVersion` in
+every API request. To release a new version change `version.properties` only (raise `versionCode` every time). The JNI
+function binds the core symbol weakly, so an older core without it still builds and simply does not send the version.
 * `TProxyStartService` returns a boolean in the version of hev that is pinned (`786edc86f92e17e91d180f43f1f70cd323f6a243`).
 * The core can be built for Release/MinSizeRel without debug info (BoringSSL forces `-ggdb`); this keeps the archive small.

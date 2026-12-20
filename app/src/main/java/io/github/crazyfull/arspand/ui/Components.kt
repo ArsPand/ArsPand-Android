@@ -60,7 +60,7 @@ class AccountStatus(@StringRes val label: Int, val color: Color)
 fun accountStatus(account: Account): AccountStatus = when {
     !account.enable -> AccountStatus(R.string.account_disabled, MaterialTheme.colorScheme.error)
     account.hasActivePlan -> AccountStatus(R.string.account_active, Ars.colors.success)
-    account.profiles.any { it.isWaiting } -> AccountStatus(R.string.account_no_plan, Ars.colors.warning)
+    account.hasWaitingPlan -> AccountStatus(R.string.account_plan_ready, Ars.colors.success)
     else -> AccountStatus(R.string.account_no_plan, MaterialTheme.colorScheme.error)
 }
 

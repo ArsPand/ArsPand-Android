@@ -52,3 +52,8 @@ ArsPandCore ref, and whether to publish the APKs to a release. Secrets:
 * [docs/SERVER_API.md](docs/SERVER_API.md): the sync API as the app uses it.
 * [docs/UI_SPEC.md](docs/UI_SPEC.md): the shared design contract (Android and iOS).
 * [docs/ROADMAP.md](docs/ROADMAP.md): status, open tasks, known limitations.
+
+## App version
+
+Set it in one file, `version.properties` (`versionName`, `versionCode`). The APK, the version line in the app and the
+`appVersion` sent to the server all come from it (details in `docs/ARCHITECTURE.md`, "App version").

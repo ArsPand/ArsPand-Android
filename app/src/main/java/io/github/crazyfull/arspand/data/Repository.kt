@@ -38,7 +38,6 @@ object Repository : ArsPandNative.AuthListener {
     data class LoadState(val failed: Boolean = false, val hasSavedData: Boolean = false, val status: Int = -1)
 
     private const val STARTUP_TIMEOUT_MS = 15000L
-    private const val STARTUP_FALLBACK_MS = 2500L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var appContext: Context
@@ -57,6 +56,7 @@ object Repository : ArsPandNative.AuthListener {
     private val mutableSelected = MutableStateFlow(0L)
     private val mutableUsername = MutableStateFlow("")
     private val mutableLoad = MutableStateFlow(LoadState())
+    private val mutableSeen = MutableStateFlow<Set<Long>>(emptySet())
 
     val phase: StateFlow<Phase> = mutablePhase
     val snapshot: StateFlow<VpnSnapshot> = mutableSnapshot
@@ -64,6 +64,9 @@ object Repository : ArsPandNative.AuthListener {
     val selectedServerId: StateFlow<Long> = mutableSelected
     val username: StateFlow<String> = mutableUsername
     val loadState: StateFlow<LoadState> = mutableLoad
+
+    /** The notices the user has already opened (saved: the red dot does not come back after a restart). */
+    val seenNotices: StateFlow<Set<Long>> = mutableSeen
 
     val savedServer: String get() = store.server
     val savedUsername: String get() = store.username
@@ -77,6 +80,7 @@ object Repository : ArsPandNative.AuthListener {
         ArsPandNative.initLibrary()
         store = AccountStore(appContext)
         mutableUsername.value = store.username
+        mutableSeen.value = store.seenNotices
 
         if (!store.hasAccount) {
             mutablePhase.value = Phase.NoAccount
@@ -123,22 +127,20 @@ object Repository : ArsPandNative.AuthListener {
     }
 
     /**
-     * The first sync did not work. With data from the last run the loading page says so for a moment and then the app opens
-     * with that data; without it the page stays with a Try again button.
+     * The first sync did not work. The loading page stays and says why, with Try again, and with data from the last run also
+     * Continue with saved data ([continueWithSavedData]). A later successful sync opens the app by itself.
      */
     private fun startupFailed(status: Int) {
         if (mutablePhase.value != Phase.Loading || mutableLoad.value.failed)
             return
         startupJob?.cancel()
-        val saved = mutableLoad.value.hasSavedData
-        mutableLoad.value = LoadState(failed = true, hasSavedData = saved, status = status)
-        if (saved) {
-            startupJob = scope.launch {
-                delay(STARTUP_FALLBACK_MS)
-                if (mutablePhase.value == Phase.Loading)
-                    mutablePhase.value = Phase.Ready
-            }
-        }
+        mutableLoad.value = LoadState(failed = true, hasSavedData = mutableLoad.value.hasSavedData, status = status)
+    }
+
+    /** The Continue button of the loading page: open the app with the data of the last run. */
+    fun continueWithSavedData() {
+        if (mutablePhase.value == Phase.Loading && mutableLoad.value.hasSavedData)
+            startupDone()
     }
 
     /** The Try again button of the loading page. */
@@ -218,6 +220,7 @@ object Repository : ArsPandNative.AuthListener {
             }
         }
         store.clear()
+        mutableSeen.value = emptySet()
         mutableUsername.value = ""
         mutableSnapshot.value = VpnSnapshot.Empty
         mutableSelected.value = 0L
@@ -312,6 +315,11 @@ object Repository : ArsPandNative.AuthListener {
 
     /** A notice is on the screen: the server counts it (once per app run for each notice). */
     fun noticeShown(id: Long) {
+        if (id !in mutableSeen.value) {
+            val seen = mutableSeen.value + id
+            mutableSeen.value = seen
+            store.seenNotices = seen
+        }
         val handle = authHandle
         if (handle == 0L || !shownNotices.add(id))
             return
