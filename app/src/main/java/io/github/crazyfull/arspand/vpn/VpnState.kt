@@ -23,8 +23,17 @@ object VpnStatus {
     val state: StateFlow<VpnState> = mutableState
     val traffic: StateFlow<TrafficStats> = mutableTraffic
 
+    private val mutableRetry = MutableStateFlow(-1)
+
+    /** While connecting: milliseconds until the core's next try (as of the last poll); -1 when none is waiting. */
+    val nextRetryMs: StateFlow<Int> = mutableRetry
+
     internal fun set(value: VpnState) {
         mutableState.value = value
+    }
+
+    internal fun setNextRetry(ms: Int) {
+        mutableRetry.value = ms
     }
 
     internal fun setTraffic(value: TrafficStats) {

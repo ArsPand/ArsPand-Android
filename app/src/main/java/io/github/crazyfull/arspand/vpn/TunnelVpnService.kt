@@ -254,6 +254,7 @@ class TunnelVpnService : VpnService() {
         coreThread = null
 
         releaseLocks()
+        VpnStatus.setNextRetry(-1)
         VpnStatus.setTraffic(TrafficStats())
         VpnStatus.set(finalState)
         try {
@@ -308,6 +309,8 @@ class TunnelVpnService : VpnService() {
                     showForeground(VpnState.Connecting)
                 }
             }
+
+            VpnStatus.setNextRetry(if (connected > 0) -1 else ArsPandNative.coreNextRetryMs(handle))
 
             if (state is VpnState.Connected || connected > 0) {
                 VpnStatus.setTraffic(

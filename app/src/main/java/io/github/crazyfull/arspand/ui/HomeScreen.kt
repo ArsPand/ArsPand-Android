@@ -28,6 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -181,24 +183,14 @@ private fun IdleHome(vpn: VpnState, onConnect: () -> Unit, onDisconnect: () -> U
 
 @Composable
 private fun HomeHeader(hasUnread: Boolean, compact: Boolean, onBell: () -> Unit) {
-    val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
-    val logCopied = stringResource(R.string.log_copied)
+    var showSettings by remember { mutableStateOf(false) }
+    if (showSettings)
+        SettingsDialog(onDismiss = { showSettings = false })
 
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         AppMark(size = if (compact) 40.dp else 48.dp)
         Spacer(Modifier.width(14.dp))
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                // a long press copies the diagnostic log (for support); it has no visible control on purpose
-                .pointerInput(Unit) {
-                    detectTapGestures(onLongPress = {
-                        clipboard.setText(AnnotatedString(ArsPandNative.log()))
-                        Toast.makeText(context, logCopied, Toast.LENGTH_SHORT).show()
-                    })
-                },
-        ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.titleLarge,
@@ -210,6 +202,12 @@ private fun HomeHeader(hasUnread: Boolean, compact: Boolean, onBell: () -> Unit)
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        Box(
+            modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = { showSettings = true }),
+            contentAlignment = Alignment.Center,
+        ) {
+            AppIcon(R.drawable.ic_settings, tint = MaterialTheme.colorScheme.onBackground)
         }
         Box(
             modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onBell),
@@ -228,6 +226,47 @@ private fun HomeHeader(hasUnread: Boolean, compact: Boolean, onBell: () -> Unit)
             }
         }
     }
+}
+
+/** Settings: the versions and the diagnostic log (for support). More settings can be added here later. */
+@Composable
+private fun SettingsDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val logCopied = stringResource(R.string.log_copied)
+    val coreVersion = remember { ArsPandNative.coreVersion() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column {
+                    Text(stringResource(R.string.settings_app_version), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(AppInfo.versionName, style = MaterialTheme.typography.bodyLarge)
+                }
+                if (coreVersion.isNotEmpty()) {
+                    Column {
+                        Text(stringResource(R.string.settings_core_version), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(coreVersion, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                OutlinedButton(
+                    onClick = {
+                        clipboard.setText(AnnotatedString(ArsPandNative.log()))
+                        Toast.makeText(context, logCopied, Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = MaterialTheme.shapes.medium,
+                ) { Text(stringResource(R.string.settings_copy_logs)) }
+                Text(
+                    stringResource(R.string.settings_copy_logs_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) } },
+    )
 }
 
 @Composable
@@ -371,7 +410,7 @@ fun TrafficRing(profile: Profile, size: Int) {
         modifier = Modifier.size(size.dp),
         color = color,
         track = Ars.colors.ringTrack,
-        stroke = (size / 10).dp,
+        stroke = (size / 16).dp,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -442,13 +481,6 @@ private fun ServersSection(
         servers.forEach { server ->
             ServerRow(server = server, selected = server.id == selectedId, enabled = !locked, compact = compact, onClick = { onSelect(server.id) })
         }
-        if (locked && servers.size > 1) {
-            Text(
-                text = stringResource(R.string.servers_locked),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 
@@ -461,10 +493,12 @@ private fun ServerRow(server: ServerEntry, selected: Boolean, enabled: Boolean, 
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = if (selected) Ars.colors.selected else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant),
+        // only the selected row has a border (1 dp, a little lighter than its fill)
+        border = if (selected) BorderStroke(1.dp, Ars.colors.selectedBorder) else null,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = if (compact) 12.dp else 16.dp),
+            // always lower than the Connect button (56 dp)
+            modifier = Modifier.height(if (compact) 40.dp else 46.dp).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -485,7 +519,7 @@ private fun ServerRow(server: ServerEntry, selected: Boolean, enabled: Boolean, 
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(10.dp))
-            Text(text = Format.flag(server.country), style = MaterialTheme.typography.titleLarge)
+            Text(text = Format.flag(server.country), style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -498,31 +532,23 @@ private fun ConnectArea(vpn: VpnState, enabled: Boolean, onConnect: () -> Unit, 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (vpn is VpnState.Connecting) {
-            // seconds since the connecting began (this branch enters the composition when it begins)
-            var seconds by remember { mutableLongStateOf(0L) }
-            LaunchedEffect(Unit) {
-                val start = System.currentTimeMillis()
-                while (true) {
-                    seconds = (System.currentTimeMillis() - start) / 1000
-                    delay(1000)
-                }
-            }
+            // The core retries by itself; it says when the next try is (milliseconds, as of the last second).
+            val retryMs by VpnStatus.nextRetryMs.collectAsStateWithLifecycle()
+            // Connecting: an outlined green button (a tap cancels). It must not look like the selected server row or a disabled button.
             Button(
                 onClick = onDisconnect,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                ),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Ars.colors.success),
+                border = BorderStroke(1.5.dp, Ars.colors.success),
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = MaterialTheme.colorScheme.onSurface)
+                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = Ars.colors.success)
                 Spacer(Modifier.width(12.dp))
-                Text(text = stringResource(R.string.connecting_seconds, seconds.toInt()), style = MaterialTheme.typography.titleMedium)
+                Text(text = stringResource(R.string.connecting), style = MaterialTheme.typography.titleMedium)
             }
             Text(
-                // after a few seconds say what is going on: the app keeps trying by itself, with a growing pause (up to 10 s)
-                text = stringResource(if (seconds >= 8) R.string.connecting_slow else R.string.tap_to_cancel),
+                // under the button: when the core will try again (or that it is trying right now)
+                text = if (retryMs > 0) stringResource(R.string.connecting_next_try, (retryMs + 999) / 1000) else stringResource(R.string.connecting_trying),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -533,7 +559,13 @@ private fun ConnectArea(vpn: VpnState, enabled: Boolean, onConnect: () -> Unit, 
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(containerColor = Ars.colors.connect, contentColor = Ars.colors.onConnect),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Ars.colors.connect,
+                    contentColor = Ars.colors.onConnect,
+                    // disabled: the same green, faded (not grey, so it is not mistaken for a selected row)
+                    disabledContainerColor = Ars.colors.connect.copy(alpha = 0.30f),
+                    disabledContentColor = Ars.colors.onConnect.copy(alpha = 0.55f),
+                ),
             ) {
                 AppIcon(R.drawable.ic_bolt, tint = LocalContentColor.current, size = 22.dp)
                 Spacer(Modifier.width(10.dp))

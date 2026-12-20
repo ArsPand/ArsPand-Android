@@ -54,11 +54,9 @@
     <string name="traffic_unlimited">Unlimited</string>
     <string name="servers_title">Select server</string>
     <string name="servers_empty">No servers yet. Pull the refresh button or ask your provider.</string>
-    <string name="servers_locked">Disconnect to change the server.</string>
     <string name="connect">Connect</string>
     <string name="connecting">Connecting…</string>
     <string name="connected">Connected</string>
-    <string name="tap_to_cancel">Tap to cancel</string>
     <string name="vpn_permission_denied">The VPN permission is needed to connect.</string>
     <string name="fail_engine">Could not start the VPN engine.</string>
     <string name="fail_core">The connection to the server ended unexpectedly.</string>
@@ -118,7 +116,12 @@
     </plurals>
     <string name="account_plan_ready">Plan ready</string>
     <string name="plan_starts_on_connect">Starts when you connect</string>
-    <string name="connecting_seconds">Connecting… %d s</string>
-    <string name="connecting_slow">Still trying. The app retries by itself every few seconds. Check your internet; tap to cancel.</string>
     <string name="action_continue_saved">Continue with saved data</string>
+    <string name="connecting_next_try">Next try in %d s</string>
+    <string name="connecting_trying">Trying now…</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_app_version">App version</string>
+    <string name="settings_core_version">Core version</string>
+    <string name="settings_copy_logs">Copy logs</string>
+    <string name="settings_copy_logs_hint">Copies the diagnostic log to the clipboard, to send to support. It holds no password.</string>
 </resources>

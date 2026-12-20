@@ -54,11 +54,9 @@
     <string name="traffic_unlimited">نامحدود</string>
     <string name="servers_title">انتخاب سرور</string>
     <string name="servers_empty">هنوز سروری نیست. دکمه‌ی به‌روزرسانی را بزنید یا از ارائه‌دهنده بپرسید.</string>
-    <string name="servers_locked">برای تغییر سرور، اتصال را قطع کنید.</string>
     <string name="connect">اتصال</string>
     <string name="connecting">در حال اتصال…</string>
     <string name="connected">متصل</string>
-    <string name="tap_to_cancel">برای لغو بزنید</string>
     <string name="vpn_permission_denied">برای اتصال، مجوز VPN لازم است.</string>
     <string name="fail_engine">موتور VPN راه‌اندازی نشد.</string>
     <string name="fail_core">اتصال به سرور ناخواسته قطع شد.</string>
@@ -118,7 +116,12 @@
     </plurals>
     <string name="account_plan_ready">پلن آماده است</string>
     <string name="plan_starts_on_connect">با اتصال شروع می‌شود</string>
-    <string name="connecting_seconds">در حال اتصال… %d ثانیه</string>
-    <string name="connecting_slow">هنوز در تلاش است. برنامه خودش هر چند ثانیه دوباره تلاش می‌کند. اینترنت را بررسی کنید؛ برای لغو بزنید.</string>
     <string name="action_continue_saved">ادامه با اطلاعات ذخیره‌شده</string>
+    <string name="connecting_next_try">تلاش بعدی تا %d ثانیه دیگر</string>
+    <string name="connecting_trying">در حال تلاش…</string>
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_app_version">نسخه برنامه</string>
+    <string name="settings_core_version">نسخه هسته</string>
+    <string name="settings_copy_logs">کپی گزارش‌ها</string>
+    <string name="settings_copy_logs_hint">گزارش عیب‌یابی را برای ارسال به پشتیبانی کپی می‌کند. رمز عبور در آن نیست.</string>
 </resources>

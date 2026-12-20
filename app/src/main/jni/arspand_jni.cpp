@@ -255,14 +255,33 @@ NATIVE(void, authSetSeller)(JNIEnv* env, jclass, jlong handle, jbyteArray seller
         arspand_auth_set_seller(asAuth(handle), fromBytes(env, seller).c_str());
 }
 
-// The app version for the server (the "appVersion" / "platform" fields of every sync). It needs an ArsPandCore that has
-// arspand_auth_set_client_info; the symbol is weak, so a core without it still links and simply does not send the version.
-extern "C" void arspand_auth_set_client_info(ArsPandAuth* auth, const char* platform, const char* version) __attribute__((weak));
+// What the app tells the server about itself (platform, system, app version; the core adds its own version). It needs an
+// ArsPandCore that has arspand_auth_set_client_info; the symbol is weak, so a core without it still links and simply does not send it.
+extern "C" void arspand_auth_set_client_info(ArsPandAuth* auth, const char* platform, const char* os_version, const char* app_version) __attribute__((weak));
+extern "C" const char* arspand_core_version(void) __attribute__((weak));
+extern "C" int arspand_core_next_retry_ms(ArsPandCore* core) __attribute__((weak));
 
-NATIVE(void, authSetClientInfo)(JNIEnv* env, jclass, jlong handle, jbyteArray platform, jbyteArray version)
+NATIVE(void, authSetClientInfo)(JNIEnv* env, jclass, jlong handle, jbyteArray platform, jbyteArray osVersion, jbyteArray appVersion)
 {
     if (handle && arspand_auth_set_client_info)
-        arspand_auth_set_client_info(asAuth(handle), fromBytes(env, platform).c_str(), fromBytes(env, version).c_str());
+        arspand_auth_set_client_info(asAuth(handle), fromBytes(env, platform).c_str(), fromBytes(env, osVersion).c_str(),
+                                     fromBytes(env, appVersion).c_str());
+}
+
+NATIVE(jbyteArray, coreVersionBytes)(JNIEnv* env, jclass)
+{
+    if (!arspand_core_version)
+        return nullptr;
+    const char* version = arspand_core_version();
+    const jsize length = static_cast<jsize>(strlen(version));
+    jbyteArray result = env->NewByteArray(length);
+    env->SetByteArrayRegion(result, 0, length, reinterpret_cast<const jbyte*>(version));
+    return result;
+}
+
+NATIVE(jint, coreNextRetryMs)(JNIEnv*, jclass, jlong handle)
+{
+    return (handle && arspand_core_next_retry_ms) ? arspand_core_next_retry_ms(asCore(handle)) : -1;
 }
 
 NATIVE(jint, authSync)(JNIEnv*, jclass, jlong handle)

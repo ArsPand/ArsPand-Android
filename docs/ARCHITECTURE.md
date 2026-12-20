@@ -121,8 +121,14 @@ Gotchas already met:
 One place: `version.properties` in the repo root (`versionName`, `versionCode`). `app/build.gradle` reads it, so it is the
 version of the APK (and of the Play/system "App info"). The code reads it only through `AppInfo.versionName`
 (`BuildConfig.VERSION_NAME`): the Home header shows it, and `ArsPandNative.createAuth` passes it with `AppInfo.PLATFORM`
-(`android`) to the core (`authSetClientInfo` -> `arspand_auth_set_client_info`), which sends `platform` and `appVersion` in
-every API request. To release a new version change `version.properties` only (raise `versionCode` every time). The JNI
-function binds the core symbol weakly, so an older core without it still builds and simply does not send the version.
+(`android`) and `AppInfo.osVersion` (`Android 14 (API 34)`) to the core (`authSetClientInfo` -> `arspand_auth_set_client_info`),
+which sends `platform`, `osVersion`, `appVersion` and its own `coreVersion` (and a `User-Agent`) in every API request. The Settings dialog
+shows the app and core versions (`ArsPandNative.coreVersion()`). To release a new version change `version.properties` only (raise `versionCode` every time). The JNI
+function binds the core symbols weakly (`arspand_auth_set_client_info`, `arspand_core_version`, `arspand_core_next_retry_ms`), so an older core still builds; it just does not send the version / has no countdown.
+
+## Connecting countdown
+
+`TunnelVpnService.poll` (every second) copies `arspand_core_next_retry_ms` into `VpnStatus.nextRetryMs` while no tunnel is up; the
+Connect area shows "Next try in N s" (or "Trying now…" when it is -1 / 0). The retry itself is the core's (0.5 s, doubling to 10 s).
 * `TProxyStartService` returns a boolean in the version of hev that is pinned (`786edc86f92e17e91d180f43f1f70cd323f6a243`).
 * The core can be built for Release/MinSizeRel without debug info (BoringSSL forces `-ggdb`); this keeps the archive small.

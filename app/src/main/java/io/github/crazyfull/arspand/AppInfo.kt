@@ -8,4 +8,7 @@ package io.github.crazyfull.arspand
 object AppInfo {
     val versionName: String = BuildConfig.VERSION_NAME
     const val PLATFORM = "android"
+
+    /** The system the app runs on, e.g. "Android 14 (API 34)"; sent to the server with the app version. */
+    val osVersion: String get() = "Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})"
 }

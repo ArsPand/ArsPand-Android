@@ -36,7 +36,7 @@ object ArsPandNative {
     @JvmStatic external fun authSetListener(handle: Long, listener: AuthListener?)
     @JvmStatic external fun authSetCredentials(handle: Long, user: ByteArray, password: ByteArray)
     @JvmStatic external fun authSetSeller(handle: Long, seller: ByteArray)
-    @JvmStatic external fun authSetClientInfo(handle: Long, platform: ByteArray, version: ByteArray)
+    @JvmStatic external fun authSetClientInfo(handle: Long, platform: ByteArray, osVersion: ByteArray, appVersion: ByteArray)
     @JvmStatic external fun authSync(handle: Long): Int
     @JvmStatic external fun authStart(handle: Long)
     @JvmStatic external fun authStop(handle: Long)
@@ -56,6 +56,9 @@ object ArsPandNative {
     @JvmStatic external fun coreSetScreenOff(handle: Long, screenOff: Boolean)
     @JvmStatic external fun coreUploadedBytes(handle: Long): Long
     @JvmStatic external fun coreDownloadedBytes(handle: Long): Long
+    /** Milliseconds until the core's next automatic connect try; -1 when none is waiting (or the core has no such function). */
+    @JvmStatic external fun coreNextRetryMs(handle: Long): Int
+    @JvmStatic external fun coreVersionBytes(): ByteArray?
 
     // ---- String versions ----
     private fun bytes(text: String): ByteArray = text.toByteArray(Charsets.UTF_8)
@@ -68,7 +71,7 @@ object ArsPandNative {
     fun createAuth(server: String, user: String, password: String): Long {
         val handle = authCreate(bytes(server), bytes(user), bytes(password))
         if (handle != 0L)
-            authSetClientInfo(handle, bytes(AppInfo.PLATFORM), bytes(AppInfo.versionName))
+            authSetClientInfo(handle, bytes(AppInfo.PLATFORM), bytes(AppInfo.osVersion), bytes(AppInfo.versionName))
         return handle
     }
     fun setCredentials(handle: Long, user: String, password: String) = authSetCredentials(handle, bytes(user), bytes(password))
@@ -76,6 +79,8 @@ object ArsPandNative {
     fun dataJson(handle: Long): String? = text(authDataJson(handle))
     fun restoreData(handle: Long, json: String): Boolean = authRestoreData(handle, bytes(json))
     fun noticesJson(handle: Long): String? = text(authNoticesJson(handle))
+    /** The version of the ArsPandCore inside this app (empty when the core is too old to tell). */
+    fun coreVersion(): String = text(coreVersionBytes()) ?: ""
     fun createCore(auth: Long, configId: Long, optionsJson: String?): Long = coreCreate(auth, configId, optionsJson?.let { bytes(it) })
     fun message(data: ByteArray?): String = text(data) ?: ""
 }
