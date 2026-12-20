@@ -13,12 +13,21 @@ sealed interface VpnState {
     data class Failed(val reason: FailReason) : VpnState
 }
 
+/** The payload of the current connection in bytes (all tunnels together, since it started); zeros when not connected. */
+data class TrafficStats(val uploaded: Long = 0L, val downloaded: Long = 0L)
+
 /** The state of the VPN service for the screens. The service writes it, the UI observes it. */
 object VpnStatus {
     private val mutableState = MutableStateFlow<VpnState>(VpnState.Disconnected)
+    private val mutableTraffic = MutableStateFlow(TrafficStats())
     val state: StateFlow<VpnState> = mutableState
+    val traffic: StateFlow<TrafficStats> = mutableTraffic
 
     internal fun set(value: VpnState) {
         mutableState.value = value
+    }
+
+    internal fun setTraffic(value: TrafficStats) {
+        mutableTraffic.value = value
     }
 }

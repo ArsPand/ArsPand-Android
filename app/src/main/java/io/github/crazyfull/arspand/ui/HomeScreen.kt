@@ -1,12 +1,16 @@
 package io.github.crazyfull.arspand.ui
 
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,27 +23,30 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.crazyfull.arspand.ArsPandNative
+import io.github.crazyfull.arspand.BuildConfig
 import io.github.crazyfull.arspand.R
 import io.github.crazyfull.arspand.data.Account
 import io.github.crazyfull.arspand.data.Format
@@ -50,18 +57,28 @@ import io.github.crazyfull.arspand.data.ServerEntry
 import io.github.crazyfull.arspand.vpn.FailReason
 import io.github.crazyfull.arspand.vpn.VpnState
 import io.github.crazyfull.arspand.vpn.VpnStatus
-import kotlinx.coroutines.delay
 
 /**
- * Home: the account, the plan, the servers to choose from and the connect button. The address, port, protocol and SNI of the
- * servers are private to the seller and are never shown here (see ServerEntry).
+ * Home. While the VPN is connected it is the connected page ([ConnectedScreen]); otherwise it is the page with the messages,
+ * the account, the plan, the servers to choose from and the Connect button, which stays at the bottom of the screen.
+ * The address, port, protocol and SNI of the servers are private to the seller and are never shown here (see ServerEntry).
  */
 @Composable
 fun HomeScreen(onConnect: () -> Unit, onDisconnect: () -> Unit) {
+    val vpn by VpnStatus.state.collectAsStateWithLifecycle()
+    if (vpn is VpnState.Connected)
+        ConnectedScreen(onDisconnect = onDisconnect)
+    else
+        IdleHome(vpn = vpn, onConnect = onConnect, onDisconnect = onDisconnect)
+}
+
+@Composable
+private fun IdleHome(vpn: VpnState, onConnect: () -> Unit, onDisconnect: () -> Unit) {
     val snapshot by Repository.snapshot.collectAsStateWithLifecycle()
     val selectedId by Repository.selectedServerId.collectAsStateWithLifecycle()
-    val vpn by VpnStatus.state.collectAsStateWithLifecycle()
     val sync by Repository.syncInfo.collectAsStateWithLifecycle()
+    val compact = isCompactHeight()
+    val gap = if (compact) 12.dp else 16.dp
 
     val account = snapshot.account
     val now = System.currentTimeMillis() / 1000
@@ -69,59 +86,64 @@ fun HomeScreen(onConnect: () -> Unit, onDisconnect: () -> Unit) {
     val notices = snapshot.notices.filter { it.endsAt == 0L || it.endsAt > clockNow }
     var showNotices by remember { mutableStateOf(false) }
 
-    val busy = vpn is VpnState.Connecting || vpn is VpnState.Connected
+    val busy = vpn is VpnState.Connecting
     val disabled = account != null && !account.enable
+    val planExpired = account != null && account.enable && account.currentProfile?.isExpired == true && !account.hasActivePlan
     val noServer = snapshot.servers.isEmpty()
+    // no connecting without an active plan (and an enabled account)
+    val canConnect = account?.canConnect == true && !noServer
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Spacer(Modifier.height(4.dp))
-        HomeHeader(hasNotices = notices.isNotEmpty(), onBell = { showNotices = true })
+    Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            Spacer(Modifier.height(4.dp))
+            HomeHeader(hasNotices = notices.isNotEmpty(), compact = compact, onBell = { showNotices = true })
 
-        if (account != null) {
-            AccountCard(account)
-            PlanCard(account.currentProfile)
-        }
+            // the messages of the provider come first: they are what the user must not miss
+            if (notices.isNotEmpty())
+                NoticeBanner(notice = notices.last(), onClick = { showNotices = true })
 
-        if (disabled)
-            WarningCard(stringResource(R.string.account_disabled_hint))
-        else if (account?.currentProfile?.isExpired == true && account.profiles.none { it.isActive })
-            WarningCard(stringResource(R.string.plan_expired_hint))
+            if (account != null) {
+                AccountCard(account)
+                PlanCard(account.currentProfile, compact)
+            }
 
-        ServersSection(
-            servers = snapshot.servers,
-            selectedId = selectedId,
-            locked = busy,
-            refreshing = sync.syncing,
-            onSelect = { Repository.selectServer(it) },
-            onRefresh = { Repository.refresh() },
-        )
+            if (disabled)
+                WarningCard(stringResource(R.string.account_disabled_hint))
+            else if (planExpired)
+                WarningCard(stringResource(R.string.plan_expired_hint))
 
-        ConnectArea(
-            vpn = vpn,
-            enabled = !disabled && !noServer,
-            onConnect = onConnect,
-            onDisconnect = onDisconnect,
-        )
-
-        if (sync.status != -1 && sync.status != ArsPandNative.OK && sync.status != ArsPandNative.ACCOUNT_DISABLED && !sync.syncing) {
-            Text(
-                text = stringResource(R.string.sync_failed),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
+            ServersSection(
+                servers = snapshot.servers,
+                selectedId = selectedId,
+                locked = busy,
+                refreshing = sync.syncing,
+                compact = compact,
+                onSelect = { Repository.selectServer(it) },
+                onRefresh = { Repository.refresh() },
             )
+
+            if (sync.status != -1 && sync.status != ArsPandNative.OK && sync.status != ArsPandNative.ACCOUNT_DISABLED && !sync.syncing) {
+                Text(
+                    text = stringResource(R.string.sync_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Spacer(Modifier.height(4.dp))
         }
 
-        if (notices.isNotEmpty())
-            NoticeBanner(notice = notices.last(), onClick = { showNotices = true })
-
-        Spacer(Modifier.height(12.dp))
+        // the button never scrolls away: it is reachable on the smallest screens too
+        Box(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp)) {
+            ConnectArea(vpn = vpn, enabled = canConnect, onConnect = onConnect, onDisconnect = onDisconnect)
+        }
     }
 
     if (showNotices && notices.isNotEmpty()) {
@@ -144,11 +166,25 @@ fun HomeScreen(onConnect: () -> Unit, onDisconnect: () -> Unit) {
 }
 
 @Composable
-private fun HomeHeader(hasNotices: Boolean, onBell: () -> Unit) {
+private fun HomeHeader(hasNotices: Boolean, compact: Boolean, onBell: () -> Unit) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val logCopied = stringResource(R.string.log_copied)
+
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        AppMark(size = 48.dp)
+        AppMark(size = if (compact) 40.dp else 48.dp)
         Spacer(Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                // a long press copies the diagnostic log (for support); it has no visible control on purpose
+                .pointerInput(Unit) {
+                    detectTapGestures(onLongPress = {
+                        clipboard.setText(AnnotatedString(ArsPandNative.log()))
+                        Toast.makeText(context, logCopied, Toast.LENGTH_SHORT).show()
+                    })
+                },
+        ) {
             Text(
                 text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.titleLarge,
@@ -156,7 +192,7 @@ private fun HomeHeader(hasNotices: Boolean, onBell: () -> Unit) {
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = stringResource(R.string.app_tagline),
+                text = BuildConfig.VERSION_NAME,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -182,6 +218,7 @@ private fun HomeHeader(hasNotices: Boolean, onBell: () -> Unit) {
 
 @Composable
 private fun AccountCard(account: Account) {
+    val status = accountStatus(account)
     ArsCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -204,17 +241,25 @@ private fun AccountCard(account: Account) {
                 )
                 Spacer(Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val dot = if (account.enable) Ars.colors.success else MaterialTheme.colorScheme.error
-                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(dot))
+                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(status.color))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = stringResource(if (account.enable) R.string.account_active else R.string.account_disabled),
+                        text = stringResource(status.label),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.width(12.dp))
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(36.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant),
+            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(start = 12.dp)) {
                 Text(
                     text = account.sharedUsers.toString(),
                     style = MaterialTheme.typography.titleLarge,
@@ -238,7 +283,7 @@ fun secondsLeft(profile: Profile): Long {
 }
 
 @Composable
-private fun PlanCard(profile: Profile?) {
+private fun PlanCard(profile: Profile?, compact: Boolean) {
     val res = LocalContext.current.resources
     ArsCard(modifier = Modifier.fillMaxWidth()) {
         if (profile == null) {
@@ -289,7 +334,7 @@ private fun PlanCard(profile: Profile?) {
                 }
             }
             Spacer(Modifier.width(12.dp))
-            TrafficRing(profile, size = 92)
+            TrafficRing(profile, size = if (compact) 84 else 96)
         }
     }
 }
@@ -300,20 +345,22 @@ fun TrafficRing(profile: Profile, size: Int) {
     val limited = profile.hasTotalLimit
     val leftFraction = if (limited) 1f - profile.usedFraction else 1f
     val color = when {
+        profile.isExpired -> MaterialTheme.colorScheme.error
         !limited -> Ars.colors.success
         leftFraction < 0.1f -> MaterialTheme.colorScheme.error
         leftFraction < 0.25f -> Ars.colors.warning
-        else -> MaterialTheme.colorScheme.primary
+        else -> Ars.colors.success
     }
     ProgressRing(
         fraction = leftFraction,
         modifier = Modifier.size(size.dp),
         color = color,
+        track = Ars.colors.ringTrack,
         stroke = (size / 10).dp,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = if (limited) Format.bytes(profile.totalRemaining) else stringResource(R.string.traffic_unlimited),
+                text = if (limited) Format.bytes(profile.totalRemaining.coerceAtLeast(0)) else stringResource(R.string.traffic_unlimited),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -344,10 +391,11 @@ private fun ServersSection(
     selectedId: Long,
     locked: Boolean,
     refreshing: Boolean,
+    compact: Boolean,
     onSelect: (Long) -> Unit,
     onRefresh: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             AppIcon(R.drawable.ic_servers, tint = MaterialTheme.colorScheme.onBackground)
             Spacer(Modifier.width(10.dp))
@@ -362,7 +410,7 @@ private fun ServersSection(
                 contentAlignment = Alignment.Center,
             ) {
                 if (refreshing) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = Ars.colors.success)
                 } else {
                     AppIcon(R.drawable.ic_refresh, tint = MaterialTheme.colorScheme.onBackground)
                 }
@@ -377,7 +425,7 @@ private fun ServersSection(
             )
         }
         servers.forEach { server ->
-            ServerRow(server = server, selected = server.id == selectedId, enabled = !locked, onClick = { onSelect(server.id) })
+            ServerRow(server = server, selected = server.id == selectedId, enabled = !locked, compact = compact, onClick = { onSelect(server.id) })
         }
         if (locked && servers.size > 1) {
             Text(
@@ -389,20 +437,34 @@ private fun ServersSection(
     }
 }
 
+/** A server: a small bar at the start (green when selected), the name, the flag and the country code. */
 @Composable
-private fun ServerRow(server: ServerEntry, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    ArsCard(
+private fun ServerRow(server: ServerEntry, selected: Boolean, enabled: Boolean, compact: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
-        selected = selected,
-        onClick = if (enabled) onClick else null,
+        shape = MaterialTheme.shapes.medium,
+        color = if (selected) Ars.colors.selected else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(selected = selected, onClick = null, enabled = enabled)
-            Spacer(Modifier.width(12.dp))
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = if (compact) 12.dp else 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height(22.dp)
+                    .clip(CircleShape)
+                    .background(if (selected) Ars.colors.success else MaterialTheme.colorScheme.outline),
+            )
+            Spacer(Modifier.width(14.dp))
             Text(
                 text = server.name,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -423,69 +485,48 @@ private fun ServerRow(server: ServerEntry, selected: Boolean, enabled: Boolean, 
 
 @Composable
 private fun ConnectArea(vpn: VpnState, enabled: Boolean, onConnect: () -> Unit, onDisconnect: () -> Unit) {
-    val connectedSince = (vpn as? VpnState.Connected)?.sinceMillis
-    val elapsed by produceState(initialValue = 0L, key1 = connectedSince) {
-        while (connectedSince != null) {
-            value = (System.currentTimeMillis() - connectedSince) / 1000
-            delay(1000)
-        }
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        when (vpn) {
-            is VpnState.Connected -> {
-                Button(
-                    onClick = onDisconnect,
-                    modifier = Modifier.fillMaxWidth().height(58.dp),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = Ars.colors.success, contentColor = Ars.colors.onSuccess),
-                ) {
-                    Text(text = stringResource(R.string.action_disconnect), style = MaterialTheme.typography.titleMedium)
-                }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (vpn is VpnState.Connecting) {
+            Button(
+                onClick = onDisconnect,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = MaterialTheme.shapes.medium,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.width(12.dp))
+                Text(text = stringResource(R.string.connecting), style = MaterialTheme.typography.titleMedium)
+            }
+            Text(
+                text = stringResource(R.string.tap_to_cancel),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            Button(
+                onClick = onConnect,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = MaterialTheme.shapes.medium,
+                colors = ButtonDefaults.buttonColors(containerColor = Ars.colors.connect, contentColor = Ars.colors.onConnect),
+            ) {
+                AppIcon(R.drawable.ic_bolt, tint = LocalContentColor.current, size = 22.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(text = stringResource(R.string.connect), style = MaterialTheme.typography.titleMedium)
+            }
+            if (vpn is VpnState.Failed) {
                 Text(
-                    text = stringResource(R.string.connected_for, Format.clock(elapsed)),
+                    text = stringResource(failText(vpn.reason)),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Ars.colors.success,
+                    color = MaterialTheme.colorScheme.error,
                 )
-            }
-            is VpnState.Connecting -> {
-                Button(
-                    onClick = onDisconnect,
-                    modifier = Modifier.fillMaxWidth().height(58.dp),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = MaterialTheme.colorScheme.onSurface)
-                    Spacer(Modifier.width(12.dp))
-                    Text(text = stringResource(R.string.connecting), style = MaterialTheme.typography.titleMedium)
-                }
-                Text(
-                    text = stringResource(R.string.tap_to_cancel),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            else -> {
-                Button(
-                    onClick = onConnect,
-                    enabled = enabled,
-                    modifier = Modifier.fillMaxWidth().height(58.dp),
-                    shape = CircleShape,
-                ) {
-                    AppIcon(R.drawable.ic_bolt, tint = MaterialTheme.colorScheme.onPrimary, size = 22.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text(text = stringResource(R.string.connect), style = MaterialTheme.typography.titleMedium)
-                }
-                if (vpn is VpnState.Failed) {
-                    Text(
-                        text = stringResource(failText(vpn.reason)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
             }
         }
     }

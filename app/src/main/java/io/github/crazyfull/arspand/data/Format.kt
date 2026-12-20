@@ -44,6 +44,12 @@ object Format {
         return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, sec) else String.format(Locale.US, "%d:%02d", m, sec)
     }
 
+    /** "00:12:34" (always hours, minutes and seconds). */
+    fun clockFull(seconds: Long): String {
+        val s = seconds.coerceAtLeast(0)
+        return String.format(Locale.US, "%02d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
+    }
+
     fun dateTime(unixSeconds: Long): String =
         if (unixSeconds <= 0) "-" else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(unixSeconds * 1000))
 

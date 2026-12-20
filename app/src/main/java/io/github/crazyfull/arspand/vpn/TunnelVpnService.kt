@@ -152,6 +152,7 @@ class TunnelVpnService : VpnService() {
             stopping = false
             lastRefused = 0
             noTunnelTicks = 0
+            VpnStatus.setTraffic(TrafficStats())
 
             val auth = Repository.authHandle
             val configId = Repository.selectedServerId.value
@@ -253,6 +254,7 @@ class TunnelVpnService : VpnService() {
         coreThread = null
 
         releaseLocks()
+        VpnStatus.setTraffic(TrafficStats())
         VpnStatus.set(finalState)
         try {
             stopForeground(true)
@@ -305,6 +307,12 @@ class TunnelVpnService : VpnService() {
                     VpnStatus.set(VpnState.Connecting)
                     showForeground(VpnState.Connecting)
                 }
+            }
+
+            if (state is VpnState.Connected || connected > 0) {
+                VpnStatus.setTraffic(
+                    TrafficStats(ArsPandNative.coreUploadedBytes(handle), ArsPandNative.coreDownloadedBytes(handle))
+                )
             }
 
             val refused = ArsPandNative.coreAuthRefused(handle)

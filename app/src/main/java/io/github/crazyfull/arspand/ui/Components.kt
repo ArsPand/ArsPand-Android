@@ -2,9 +2,11 @@ package io.github.crazyfull.arspand.ui
 
 import android.widget.Toast
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -27,6 +29,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
@@ -36,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.crazyfull.arspand.R
+import io.github.crazyfull.arspand.data.Account
 import io.github.crazyfull.arspand.data.Markdown
 import io.github.crazyfull.arspand.data.Notice
 
@@ -43,6 +47,21 @@ import io.github.crazyfull.arspand.data.Notice
 @Composable
 fun AppIcon(@DrawableRes id: Int, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onSurface, size: Dp = 24.dp) {
     Icon(painter = painterResource(id), contentDescription = null, modifier = modifier.size(size), tint = tint)
+}
+
+/** Small phones (an iPhone 6s is 667 pt tall; many Androids are 640-720 dp): the screens use tighter spacing and smaller art. */
+@Composable
+fun isCompactHeight(): Boolean = LocalConfiguration.current.screenHeightDp < 700
+
+/** The line under the user name: Active / Disabled / No active plan, with the color of its dot. */
+class AccountStatus(@StringRes val label: Int, val color: Color)
+
+@Composable
+fun accountStatus(account: Account): AccountStatus = when {
+    !account.enable -> AccountStatus(R.string.account_disabled, MaterialTheme.colorScheme.error)
+    account.hasActivePlan -> AccountStatus(R.string.account_active, Ars.colors.success)
+    account.profiles.any { it.isWaiting } -> AccountStatus(R.string.account_no_plan, Ars.colors.warning)
+    else -> AccountStatus(R.string.account_no_plan, MaterialTheme.colorScheme.error)
 }
 
 /** The rounded surface all the cards use: flat, a thin outline, no shadow. */
@@ -94,17 +113,18 @@ fun ProgressRing(
     }
 }
 
-/** The mark of the app (a placeholder shield) on a dark rounded square. */
+/** The mark of the app (a placeholder shield) on a quiet rounded square. */
 @Composable
 fun AppMark(size: Dp = 52.dp) {
     Box(
         modifier = Modifier
             .size(size)
             .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.primary),
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
         contentAlignment = Alignment.Center,
     ) {
-        AppIcon(R.drawable.ic_shield, tint = MaterialTheme.colorScheme.onPrimary, size = size * 0.55f)
+        AppIcon(R.drawable.ic_shield, tint = Ars.colors.success, size = size * 0.58f)
     }
 }
 
@@ -138,7 +158,7 @@ fun NoticeContent(notice: Notice) {
         "ltr" -> LayoutDirection.Ltr
         else -> detectDirection(notice.title + notice.body)
     }
-    val linkColor = MaterialTheme.colorScheme.primary
+    val linkColor = Ars.colors.success
     val codeBackground = MaterialTheme.colorScheme.surfaceVariant
     val text = remember(notice.id, notice.body, linkColor, codeBackground) { Markdown.render(notice.body, linkColor, codeBackground) }
     val uriHandler = LocalUriHandler.current

@@ -5,6 +5,7 @@ import io.github.crazyfull.arspand.ArsPandNative
 import io.github.crazyfull.arspand.vpn.TunnelVpnService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,11 +31,21 @@ object Repository : ArsPandNative.AuthListener {
     /** The last sync: [status] is an ArsPandNative result (-1 before the first). */
     data class SyncInfo(val syncing: Boolean = false, val status: Int = -1, val message: String = "", val atMillis: Long = 0L)
 
+    /**
+     * The loading page that is shown while the app starts and asks the server for the account ([Phase.Loading]).
+     * [failed]: the first sync did not work ([status] says why); [hasSavedData]: the data of the last run is there and is used.
+     */
+    data class LoadState(val failed: Boolean = false, val hasSavedData: Boolean = false, val status: Int = -1)
+
+    private const val STARTUP_TIMEOUT_MS = 15000L
+    private const val STARTUP_FALLBACK_MS = 2500L
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var appContext: Context
     private lateinit var store: AccountStore
     private var initialized = false
     private val shownNotices = HashSet<Long>()
+    private var startupJob: Job? = null
 
     @Volatile
     var authHandle: Long = 0L
@@ -45,12 +56,14 @@ object Repository : ArsPandNative.AuthListener {
     private val mutableSyncInfo = MutableStateFlow(SyncInfo())
     private val mutableSelected = MutableStateFlow(0L)
     private val mutableUsername = MutableStateFlow("")
+    private val mutableLoad = MutableStateFlow(LoadState())
 
     val phase: StateFlow<Phase> = mutablePhase
     val snapshot: StateFlow<VpnSnapshot> = mutableSnapshot
     val syncInfo: StateFlow<SyncInfo> = mutableSyncInfo
     val selectedServerId: StateFlow<Long> = mutableSelected
     val username: StateFlow<String> = mutableUsername
+    val loadState: StateFlow<LoadState> = mutableLoad
 
     val savedServer: String get() = store.server
     val savedUsername: String get() = store.username
@@ -87,8 +100,53 @@ object Repository : ArsPandNative.AuthListener {
 
         mutableSnapshot.value = VpnSnapshot.parse(store.dataJson)
         mutableSelected.value = pickServer(mutableSnapshot.value, store.selectedServerId)
+        // the app stays on the loading page until the first sync answers (handleSync) or the time is up
+        beginStartup()
         attach(handle)
+    }
+
+    // ------------------------------------------------------------------------------------------ startup
+
+    private fun beginStartup() {
+        mutableLoad.value = LoadState(failed = false, hasSavedData = mutableSnapshot.value.account != null)
+        startupJob?.cancel()
+        startupJob = scope.launch {
+            delay(STARTUP_TIMEOUT_MS)
+            startupFailed(ArsPandNative.NETWORK_ERROR)
+        }
+    }
+
+    /** The first sync worked (or the account is disabled, which is an answer too): show the app. */
+    private fun startupDone() {
+        startupJob?.cancel()
         mutablePhase.value = Phase.Ready
+    }
+
+    /**
+     * The first sync did not work. With data from the last run the loading page says so for a moment and then the app opens
+     * with that data; without it the page stays with a Try again button.
+     */
+    private fun startupFailed(status: Int) {
+        if (mutablePhase.value != Phase.Loading || mutableLoad.value.failed)
+            return
+        startupJob?.cancel()
+        val saved = mutableLoad.value.hasSavedData
+        mutableLoad.value = LoadState(failed = true, hasSavedData = saved, status = status)
+        if (saved) {
+            startupJob = scope.launch {
+                delay(STARTUP_FALLBACK_MS)
+                if (mutablePhase.value == Phase.Loading)
+                    mutablePhase.value = Phase.Ready
+            }
+        }
+    }
+
+    /** The Try again button of the loading page. */
+    fun retryStartup() {
+        if (mutablePhase.value != Phase.Loading)
+            return
+        beginStartup()
+        refresh()
     }
 
     // ------------------------------------------------------------------------------------------ sign in / out
@@ -164,6 +222,8 @@ object Repository : ArsPandNative.AuthListener {
         mutableSnapshot.value = VpnSnapshot.Empty
         mutableSelected.value = 0L
         mutableSyncInfo.value = SyncInfo()
+        mutableLoad.value = LoadState()
+        startupJob?.cancel()
         shownNotices.clear()
         mutablePhase.value = Phase.NoAccount
     }
@@ -214,10 +274,18 @@ object Repository : ArsPandNative.AuthListener {
             return
         }
         mutableSyncInfo.value = SyncInfo(false, status, message, System.currentTimeMillis())
+
+        if (mutablePhase.value == Phase.Loading) {
+            if (status == ArsPandNative.OK || status == ArsPandNative.ACCOUNT_DISABLED)
+                startupDone()
+            else
+                startupFailed(status)
+        }
     }
 
     /** 401 on a refresh: the seller changed the password or removed the user. Keep the address and the user name, ask for a new password. */
     private fun accountNoLongerValid(handle: Long) {
+        startupJob?.cancel()
         TunnelVpnService.requestStop(appContext)
         store.needsPassword = true
         store.password = ""

@@ -40,6 +40,8 @@ ArsPandCore ref, and whether to publish the APKs to a release. Secrets:
 ## Notes
 
 * The sessions list of the Usage screen is waiting for a server API.
+* The Connected page shows the traffic of the connection: build with an ArsPandCore that has the traffic counters (ArsPandCore master)
+  (see [docs/ROADMAP.md](docs/ROADMAP.md)).
 * The password is stored in the app-private preferences (`allowBackup` is off). Moving it to the Android Keystore is a
   known improvement.
 

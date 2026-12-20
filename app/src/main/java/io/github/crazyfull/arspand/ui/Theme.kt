@@ -15,36 +15,61 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The look of the app in one place (the same tokens are in docs/UI_SPEC.md for the iOS app).
- * Neutral graphite and warm greys, one green for "connected", amber and red for warnings. There is NO blue: the brand
- * color is not decided yet, so changing it later means changing `accent` here (and the icon / the name in the resources).
+ * Near-black graphite surfaces, one green for "connected" / the Connect button, a muted red for Disconnect and errors, amber
+ * for warnings. There is NO blue.
+ *
+ * The app is dark only ([ALWAYS_DARK]); the light scheme is kept so that switching back is a one-line change here.
  */
+const val ALWAYS_DARK = true
+
 @Immutable
 class ArsColors(
-    val success: Color,
+    val success: Color,         // green text, ring and dots
     val onSuccess: Color,
+    val connect: Color,         // the Connect button
+    val onConnect: Color,
+    val danger: Color,          // the Disconnect button
+    val onDanger: Color,
     val warning: Color,
+    val upload: Color,          // the "uploaded" arrow
     val surfaceMuted: Color,
+    val selected: Color,        // the selected server row
+    val ringTrack: Color,       // the empty part of the traffic ring
     val accent: Color,
 )
 
 private val LightExtra = ArsColors(
     success = Color(0xFF1E9E5A),
     onSuccess = Color(0xFFFFFFFF),
+    connect = Color(0xFF0F9A48),
+    onConnect = Color(0xFFFFFFFF),
+    danger = Color(0xFFC2454A),
+    onDanger = Color(0xFFFFFFFF),
     warning = Color(0xFFC98A12),
+    upload = Color(0xFFD98A0B),
     surfaceMuted = Color(0xFFEFEFEA),
+    selected = Color(0xFFE6E6E0),
+    ringTrack = Color(0xFFDCDCD5),
     accent = Color(0xFF232321),
 )
 
 private val DarkExtra = ArsColors(
-    success = Color(0xFF3DBE7C),
-    onSuccess = Color(0xFF0B1F14),
+    success = Color(0xFF4CD97B),
+    onSuccess = Color(0xFF06240F),
+    connect = Color(0xFF0F9A48),
+    onConnect = Color(0xFFFFFFFF),
+    danger = Color(0xFFC2454A),
+    onDanger = Color(0xFFFFFFFF),
     warning = Color(0xFFE0A93B),
-    surfaceMuted = Color(0xFF262624),
-    accent = Color(0xFFF1F1EE),
+    upload = Color(0xFFF5A524),
+    surfaceMuted = Color(0xFF2A2A2E),
+    selected = Color(0xFF3A3B41),
+    ringTrack = Color(0xFF4A4A4F),
+    accent = Color(0xFF4CD97B),
 )
 
 private val LightScheme = lightColorScheme(
-    primary = Color(0xFF232321),
+    primary = Color(0xFF0F9A48),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFE6E6E0),
     onPrimaryContainer = Color(0xFF232321),
@@ -65,35 +90,35 @@ private val LightScheme = lightColorScheme(
 )
 
 private val DarkScheme = darkColorScheme(
-    primary = Color(0xFFF1F1EE),
-    onPrimary = Color(0xFF1B1B19),
-    primaryContainer = Color(0xFF33332F),
-    onPrimaryContainer = Color(0xFFF1F1EE),
-    secondary = Color(0xFFA5A59F),
-    onSecondary = Color(0xFF1B1B19),
-    background = Color(0xFF121211),
-    onBackground = Color(0xFFF1F1EE),
-    surface = Color(0xFF1C1C1A),
-    onSurface = Color(0xFFF1F1EE),
-    surfaceVariant = Color(0xFF262624),
-    onSurfaceVariant = Color(0xFFA5A59F),
-    outline = Color(0xFF3A3A37),
-    outlineVariant = Color(0xFF2D2D2A),
-    error = Color(0xFFE26B6B),
+    primary = Color(0xFF0F9A48),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFF1F3D2B),
+    onPrimaryContainer = Color(0xFFE6F7EC),
+    secondary = Color(0xFF9C9CA3),
+    onSecondary = Color(0xFF121214),
+    background = Color(0xFF121214),
+    onBackground = Color(0xFFF3F3F5),
+    surface = Color(0xFF1A1A1D),
+    onSurface = Color(0xFFF3F3F5),
+    surfaceVariant = Color(0xFF2A2A2E),
+    onSurfaceVariant = Color(0xFF9C9CA3),
+    outline = Color(0xFF3F3F45),
+    outlineVariant = Color(0xFF2A2A2F),
+    error = Color(0xFFEF6B6B),
     onError = Color(0xFF2A0D0D),
-    errorContainer = Color(0xFF4A2020),
-    onErrorContainer = Color(0xFFF4CACA),
+    errorContainer = Color(0xFF3F2124),
+    onErrorContainer = Color(0xFFF8CFCF),
 )
 
 private val ArsShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(18.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
 
-private val LocalArsColors = staticCompositionLocalOf { LightExtra }
+private val LocalArsColors = staticCompositionLocalOf { DarkExtra }
 
 object Ars {
     val colors: ArsColors
@@ -101,7 +126,7 @@ object Ars {
 }
 
 @Composable
-fun ArsPandTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun ArsPandTheme(dark: Boolean = ALWAYS_DARK || isSystemInDarkTheme(), content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalArsColors provides (if (dark) DarkExtra else LightExtra)) {
         MaterialTheme(
             colorScheme = if (dark) DarkScheme else LightScheme,

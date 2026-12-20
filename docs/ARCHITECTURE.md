@@ -7,7 +7,7 @@ Android 14 foreground-service-type requirement), Kotlin 2.0.21 with the Compose 
 ## Layers
 
 ```
-ui/            Compose screens: AppRoot, AddAccountScreen, HomeScreen, UsageScreen, PlansScreen, AboutScreen, Components, Theme
+ui/            Compose screens: AppRoot (+ LoadingScreen), AddAccountScreen, HomeScreen, ConnectedScreen, UsageScreen, PlansScreen, AccountScreen, Components, Theme
 data/          Repository (singleton), AccountStore, Models (snapshot of the server JSON), ImportCode, Markdown, Format
 vpn/           TunnelVpnService (foreground VpnService), VpnState / VpnStatus
 ArsPandNative  the JNI declarations (object, all `@JvmStatic external`)
@@ -16,20 +16,28 @@ jni/           arspand_jni.cpp, Android.mk, Application.mk  (builds libarspand.s
 
 ### UI (`ui/`)
 
-* `AppRoot` follows `Repository.phase`: `Loading` -> spinner, `NoAccount` -> `AddAccountScreen(false)`,
-  `NeedsPassword` -> `AddAccountScreen(true)` (re-auth), `Ready` -> `MainScreen` (bottom navigation with four tabs
-  and the VPN / notification permission flow).
-* `HomeScreen` is the main screen: header, account card, plan card with the traffic ring, server radio list, connect
-  button, notices. `UsageScreen` has an empty **sessions** area (waiting for a server API).
-* `Theme.kt` holds the colour tokens (no blue). `Components.kt` has `ArsCard`, `ProgressRing`, `AppMark`, `StatusChip`,
-  `NoticeContent`. Design rules: `docs/UI_SPEC.md`.
+* `AppRoot` follows `Repository.phase`: `Loading` -> `LoadingScreen` (see "Startup" below), `NoAccount` ->
+  `AddAccountScreen(false)`, `NeedsPassword` -> `AddAccountScreen(true)` (re-auth), `Ready` -> `MainScreen` (bottom
+  navigation with four tabs: Home, Usage, Plans, Account, and the VPN / notification permission flow).
+* `HomeScreen` shows `ConnectedScreen` while `VpnStatus.state` is `Connected`, else the idle page: header, notice banner,
+  account card, plan card with the traffic ring, server list, and the Connect button pinned at the bottom (the content
+  scrolls above it). `ConnectedScreen` is the green shield, the server / account / duration / downloaded / uploaded card
+  and the pinned Disconnect button. `UsageScreen` has an empty **sessions** area (waiting for a server API).
+  `AccountScreen` is the user's info and Sign out only.
+* Whether the user may connect is `Account.canConnect` (enabled and has an `active` plan); the Connect button follows it.
+* `Theme.kt` holds the colour tokens (no blue; dark only, `ALWAYS_DARK`). `Components.kt` has `ArsCard`, `ProgressRing`,
+  `AppMark`, `StatusChip`, `NoticeContent`, `accountStatus` (the dot and text under the user name) and `isCompactHeight`
+  (screens under 700 dp tall use tighter spacing). Design rules: `docs/UI_SPEC.md`.
 
 ### Data (`data/`)
 
 * `Repository` owns the account lifecycle:
   * `signIn(server, username, password, seller)` creates the core's auth handle, runs a blocking `sync`, and on success
     saves the account to `AccountStore` and publishes the snapshot. Results: `Success`, `NeedSeller`, `Failure(kind)`.
-  * `phase`, `snapshot`, `syncInfo`, `selectedServerId`, `username` are `StateFlow`s.
+  * `phase`, `snapshot`, `syncInfo`, `selectedServerId`, `username`, `loadState` are `StateFlow`s.
+  * **Startup:** with a saved account the phase stays `Loading` until the first sync answers (`handleSync`): success or a
+    disabled account -> `Ready`; a failure or 15 s without an answer -> `loadState.failed`; with saved data the app opens with
+    it after 2.5 s, without it the loading page offers `retryStartup()`. A refused password -> `NeedsPassword` as before.
   * `refresh()` asks the core to sync now (also called from `MainActivity.onStart`).
   * The core also syncs on its own timer; results arrive in `onSync(...)` (called from a native thread).
   * `signOut()` stops the tunnel, destroys the handle and clears the store.
@@ -55,7 +63,8 @@ Foreground service (`ACTION_START` / `ACTION_STOP`):
    `100.64.0.0/255.192.0.0`, MTU 1500; the app's own package is excluded so the core's sockets bypass the VPN.
 4. Write the hev-socks5-tunnel YAML config (SOCKS5 on the loopback port, mapdns) and call
    `TProxyService.TProxyStartService(path, fd)` (Java class from the hev submodule, compiled into the app).
-5. A 1 s poller moves the state `Connecting -> Connected` when `coreConnectedTunnels > 0`, and asks the Repository to
+5. A 1 s poller moves the state `Connecting -> Connected` when `coreConnectedTunnels > 0`, publishes the payload counters
+   (`coreUploadedBytes` / `coreDownloadedBytes` -> `VpnStatus.traffic`, zeros when stopped), and asks the Repository to
    refresh when `coreAuthRefused` grows (the server refused the login: the account may have changed).
 6. A screen on/off receiver calls `coreSetScreenOff` (the core opens `maxTunnels` tunnels with the screen on and
    `minTunnels` with it off). Wake and Wi-Fi locks are held while connected. The notification has a Disconnect action.
@@ -69,15 +78,15 @@ Foreground service (`ACTION_START` / `ACTION_STOP`):
 * JNI names are `Java_io_github_crazyfull_arspand_ArsPandNative_<method>` (no underscores in method names); the
   `NATIVE(type, name)` macro builds them. The sync callback is delivered through a Kotlin `AuthListener`
   (`onSync(IIZZ[B)V`) from a JavaVM-attached thread.
-* The library keeps a 600-line ring buffer of the core's log (`arspand_set_log_handler`); About -> Copy the diagnostic
-  log returns it.
+* The library keeps a 600-line ring buffer of the core's log (`arspand_set_log_handler`); a long press on the app name on
+  Home copies it.
 
 ### ArsPandCore C API (what the bridge wraps)
 
 `arspand_auth_create/destroy/set_callback/set_credentials/set_seller/sync/start/stop/request_now/data_json/restore_data/
 clear_data/notices_json/mark_notices_shown/check_server`, `arspand_core_create(auth, configId, optionsJson)/run/stop/
-destroy/connected_tunnels/auth_refused/set_screen_off`, `arspand_set_log_handler`, `arspand_api_version`,
-`arspand_last_error`, `arspand_free`. Sync result codes: OK 0, INVALID_CREDENTIALS 1, ACCOUNT_DISABLED 2,
+destroy/connected_tunnels/auth_refused/set_screen_off/uploaded_bytes/downloaded_bytes`, `arspand_set_log_handler`, `arspand_api_version`,
+`arspand_last_error`, `arspand_free`. `uploaded_bytes` / `downloaded_bytes` need an ArsPandCore that has the traffic counters. Sync result codes: OK 0, INVALID_CREDENTIALS 1, ACCOUNT_DISABLED 2,
 SELLER_REQUIRED 3, TOO_MANY_ATTEMPTS 4, BAD_REQUEST 5, SERVER_ERROR 6, NETWORK_ERROR 7. The header is the source of truth:
 `ArsPandCore/src/ArsPandCore.h`.
 

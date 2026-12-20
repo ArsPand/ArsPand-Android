@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The window background is shown before Compose draws: same neutral surface as the app -->
-    <style name="Theme.ArsPand" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <!-- The window background is shown before Compose draws: same dark surface as the app (the app is dark only) -->
+    <style name="Theme.ArsPand" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
