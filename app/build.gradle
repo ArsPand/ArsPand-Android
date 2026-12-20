@@ -8,6 +8,10 @@ plugins {
 // Without it the release build is signed with the debug key, so the APK can still be installed.
 def releaseKeystore = System.getenv('ARSPAND_KEYSTORE_FILE')
 
+// The app version has ONE source: version.properties in the repository root.
+def versionProps = new Properties()
+file('../version.properties').withInputStream { versionProps.load(it) }
+
 android {
     namespace 'io.github.crazyfull.arspand'
     compileSdk 34
@@ -17,8 +21,8 @@ android {
         applicationId 'io.github.crazyfull.arspand'
         minSdk 21                   // Android 5.0
         targetSdk 33
-        versionCode 1
-        versionName '0.1.0'
+        versionCode versionProps.getProperty('versionCode').toInteger()
+        versionName versionProps.getProperty('versionName')
     }
 
     signingConfigs {

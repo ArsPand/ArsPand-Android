@@ -38,8 +38,13 @@ data class Account(
 ) {
     val hasActivePlan: Boolean get() = profiles.any { it.isActive }
 
-    /** Connecting needs an enabled account and a plan that is active now (an expired or waiting plan is not enough). */
-    val canConnect: Boolean get() = enable && hasActivePlan
+    val hasWaitingPlan: Boolean get() = profiles.any { it.isWaiting }
+
+    /**
+     * Connecting needs an enabled account and a plan that is active, or one that waits and starts with the connection.
+     * Only an account with no plan at all, or with expired plans only, cannot connect.
+     */
+    val canConnect: Boolean get() = enable && (hasActivePlan || hasWaitingPlan)
 
     /** The plan to show first: the active one, else the next that waits, else the newest. */
     val currentProfile: Profile?

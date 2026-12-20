@@ -18,9 +18,9 @@ import androidx.compose.ui.unit.dp
  * Near-black graphite surfaces, one green for "connected" / the Connect button, a muted red for Disconnect and errors, amber
  * for warnings. There is NO blue.
  *
- * The app is dark only ([ALWAYS_DARK]); the light scheme is kept so that switching back is a one-line change here.
+ * The app follows the theme of the phone: the dark palette is the design of the screenshots, the light palette uses the same
+ * layout and the same greens and reds on a white and light-grey base.
  */
-const val ALWAYS_DARK = true
 
 @Immutable
 class ArsColors(
@@ -39,18 +39,18 @@ class ArsColors(
 )
 
 private val LightExtra = ArsColors(
-    success = Color(0xFF1E9E5A),
+    success = Color(0xFF14893F),
     onSuccess = Color(0xFFFFFFFF),
     connect = Color(0xFF0F9A48),
     onConnect = Color(0xFFFFFFFF),
     danger = Color(0xFFC2454A),
     onDanger = Color(0xFFFFFFFF),
-    warning = Color(0xFFC98A12),
-    upload = Color(0xFFD98A0B),
-    surfaceMuted = Color(0xFFEFEFEA),
-    selected = Color(0xFFE6E6E0),
-    ringTrack = Color(0xFFDCDCD5),
-    accent = Color(0xFF232321),
+    warning = Color(0xFFB7791F),
+    upload = Color(0xFFD97706),
+    surfaceMuted = Color(0xFFE8E9ED),
+    selected = Color(0xFFE4E6EB),
+    ringTrack = Color(0xFFD9DBE1),
+    accent = Color(0xFF14893F),
 )
 
 private val DarkExtra = ArsColors(
@@ -71,21 +71,21 @@ private val DarkExtra = ArsColors(
 private val LightScheme = lightColorScheme(
     primary = Color(0xFF0F9A48),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFE6E6E0),
-    onPrimaryContainer = Color(0xFF232321),
-    secondary = Color(0xFF6B6B66),
+    primaryContainer = Color(0xFFDDF3E5),
+    onPrimaryContainer = Color(0xFF0B5A2B),
+    secondary = Color(0xFF666A73),
     onSecondary = Color(0xFFFFFFFF),
-    background = Color(0xFFF6F6F4),
-    onBackground = Color(0xFF1B1B19),
+    background = Color(0xFFF3F4F6),
+    onBackground = Color(0xFF17181B),
     surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF1B1B19),
-    surfaceVariant = Color(0xFFEFEFEA),
-    onSurfaceVariant = Color(0xFF6B6B66),
-    outline = Color(0xFFDCDCD5),
-    outlineVariant = Color(0xFFE6E6E0),
+    onSurface = Color(0xFF17181B),
+    surfaceVariant = Color(0xFFE8E9ED),
+    onSurfaceVariant = Color(0xFF666A73),
+    outline = Color(0xFFC9CBD2),
+    outlineVariant = Color(0xFFE3E4E9),
     error = Color(0xFFC73E3E),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFF8E3E3),
+    errorContainer = Color(0xFFFBE4E4),
     onErrorContainer = Color(0xFF7A1F1F),
 )
 
@@ -126,7 +126,7 @@ object Ars {
 }
 
 @Composable
-fun ArsPandTheme(dark: Boolean = ALWAYS_DARK || isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun ArsPandTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalArsColors provides (if (dark) DarkExtra else LightExtra)) {
         MaterialTheme(
             colorScheme = if (dark) DarkScheme else LightScheme,

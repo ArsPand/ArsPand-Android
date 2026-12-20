@@ -36,6 +36,7 @@ object ArsPandNative {
     @JvmStatic external fun authSetListener(handle: Long, listener: AuthListener?)
     @JvmStatic external fun authSetCredentials(handle: Long, user: ByteArray, password: ByteArray)
     @JvmStatic external fun authSetSeller(handle: Long, seller: ByteArray)
+    @JvmStatic external fun authSetClientInfo(handle: Long, platform: ByteArray, version: ByteArray)
     @JvmStatic external fun authSync(handle: Long): Int
     @JvmStatic external fun authStart(handle: Long)
     @JvmStatic external fun authStop(handle: Long)
@@ -63,7 +64,13 @@ object ArsPandNative {
     fun error(): String = text(lastError()) ?: ""
     fun log(): String = text(logSnapshot()) ?: ""
     fun isServerAcceptable(server: String): Boolean = checkServer(bytes(server))
-    fun createAuth(server: String, user: String, password: String): Long = authCreate(bytes(server), bytes(user), bytes(password))
+    /** Creates the account client. It always tells the server which app and version it is (AppInfo). */
+    fun createAuth(server: String, user: String, password: String): Long {
+        val handle = authCreate(bytes(server), bytes(user), bytes(password))
+        if (handle != 0L)
+            authSetClientInfo(handle, bytes(AppInfo.PLATFORM), bytes(AppInfo.versionName))
+        return handle
+    }
     fun setCredentials(handle: Long, user: String, password: String) = authSetCredentials(handle, bytes(user), bytes(password))
     fun setSeller(handle: Long, seller: String) = authSetSeller(handle, bytes(seller))
     fun dataJson(handle: Long): String? = text(authDataJson(handle))

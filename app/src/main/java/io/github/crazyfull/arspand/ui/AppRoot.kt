@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHost
@@ -122,8 +123,8 @@ private fun ArsNavBar(selected: Int, onSelect: (Int) -> Unit) {
 }
 
 /**
- * Shown from the start of the app until the server has answered the first request. If it cannot be reached the page says so
- * in words; with the data of the last run the app then opens with that data, without it the page offers Try again.
+ * Shown from the start of the app until the server has answered the first request. If it cannot be reached the page stays
+ * and says so in words (it never closes by itself): Try again, and with data from the last run also Continue with saved data.
  */
 @Composable
 private fun LoadingScreen() {
@@ -153,21 +154,20 @@ private fun LoadingScreen() {
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(20.dp))
+            Button(
+                onClick = { Repository.retryStartup() },
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = MaterialTheme.shapes.medium,
+            ) { Text(stringResource(R.string.action_retry), style = MaterialTheme.typography.titleMedium) }
             if (state.hasSavedData) {
-                Text(
-                    text = stringResource(R.string.loading_using_saved),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            } else {
-                Spacer(Modifier.height(16.dp))
-                Button(
-                    onClick = { Repository.retryStartup() },
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = { Repository.continueWithSavedData() },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = MaterialTheme.shapes.medium,
-                ) { Text(stringResource(R.string.action_retry), style = MaterialTheme.typography.titleMedium) }
+                ) { Text(stringResource(R.string.action_continue_saved), style = MaterialTheme.typography.titleMedium) }
+            } else {
                 TextButton(onClick = { Repository.signOut() }) { Text(stringResource(R.string.action_use_other_account)) }
             }
         }

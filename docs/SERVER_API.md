@@ -5,9 +5,14 @@ Source of truth: MikroBase `docs/VPN_APP_API.md`. The core (`AuthClient`) makes 
 
 ## Request
 
-`POST https://<server>/api/client/v1/sync` with `{"username","password","etag"?,"seller"?}`. `server` is what the user
+`POST https://<server>/api/client/v1/sync` with `{"username","password","etag"?,"seller"?,"platform"?,"appVersion"?}`. `server` is what the user
 types: `host`, `host:port` (default 443) or `https://host:port/path`. The core verifies the TLS certificate; the password
 is never logged. Redirects are not followed.
+
+`platform` (`"android"`) and `appVersion` (the app's `versionName`, e.g. `"0.1.0"`) are optional and tell the panel which app
+asked; they are also sent with `notices/seen`. The app sets them once with `arspand_auth_set_client_info` (ArsPandCore PR
+"Send the app platform and version"). The panel (MikroBase `docs/VPN_APP_API.md`) must document and may store them; a server
+that does not know them ignores them.
 
 ## Result codes (`arspand_auth_*` callbacks)
 

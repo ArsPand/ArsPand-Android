@@ -98,7 +98,6 @@
     <string name="account_plan">پلن</string>
     <string name="account_no_plan">پلن فعال ندارد</string>
     <string name="loading_account">در حال دریافت اطلاعات حساب…</string>
-    <string name="loading_using_saved">اطلاعات ذخیره‌شده نمایش داده می‌شود.</string>
     <string name="action_retry">تلاش دوباره</string>
     <string name="connection_server">سرور</string>
     <string name="connection_duration">مدت اتصال</string>
@@ -117,4 +116,9 @@
         <item quantity="one">%d دقیقه</item>
         <item quantity="other">%d دقیقه</item>
     </plurals>
+    <string name="account_plan_ready">پلن آماده است</string>
+    <string name="plan_starts_on_connect">با اتصال شروع می‌شود</string>
+    <string name="connecting_seconds">در حال اتصال… %d ثانیه</string>
+    <string name="connecting_slow">هنوز در تلاش است. برنامه خودش هر چند ثانیه دوباره تلاش می‌کند. اینترنت را بررسی کنید؛ برای لغو بزنید.</string>
+    <string name="action_continue_saved">ادامه با اطلاعات ذخیره‌شده</string>
 </resources>
