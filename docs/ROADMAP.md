@@ -16,8 +16,8 @@
 
 **Done on the Connected page.** The JNI (`coreUploadedBytes` / `coreDownloadedBytes`), `VpnStatus.traffic` and the two
 numbers on `ConnectedScreen` are in. **The build needs an ArsPandCore that has the traffic counters** (`arspand_core_uploaded_bytes`
-/ `arspand_core_downloaded_bytes`, ArsPandCore PR #16, documented in ArsPandCore `docs/ArsPandCore.md` section 5.1): run the
-workflow with `core_ref` = `traffic-counters` until it is merged, then `master` is enough again.
+/ `arspand_core_downloaded_bytes`, ArsPandCore PR #16, documented in ArsPandCore `docs/ArsPandCore.md` section 5.1): the
+workflow default (`core_ref` = `master`) is enough once that PR is merged; before that use the PR branch.
 
 Still open (optional): the current speed (bytes per second from the 1 s poller), the same numbers as "This connection" on the
 Usage tab, and a running total across connections (ask the owner first; the server's `profiles[].totalRemaining` stays the real
