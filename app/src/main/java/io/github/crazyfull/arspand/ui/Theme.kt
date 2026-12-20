@@ -34,6 +34,7 @@ class ArsColors(
     val upload: Color,          // the "uploaded" arrow
     val surfaceMuted: Color,
     val selected: Color,        // the selected server row
+    val selectedBorder: Color,  // its 1 dp border, a little lighter than the fill
     val ringTrack: Color,       // the empty part of the traffic ring
     val accent: Color,
 )
@@ -49,6 +50,7 @@ private val LightExtra = ArsColors(
     upload = Color(0xFFD97706),
     surfaceMuted = Color(0xFFE8E9ED),
     selected = Color(0xFFE4E6EB),
+    selectedBorder = Color(0xFFC3C6CF),
     ringTrack = Color(0xFFD9DBE1),
     accent = Color(0xFF14893F),
 )
@@ -64,6 +66,7 @@ private val DarkExtra = ArsColors(
     upload = Color(0xFFF5A524),
     surfaceMuted = Color(0xFF2A2A2E),
     selected = Color(0xFF3A3B41),
+    selectedBorder = Color(0xFF55565E),
     ringTrack = Color(0xFF4A4A4F),
     accent = Color(0xFF4CD97B),
 )
@@ -111,11 +114,11 @@ private val DarkScheme = darkColorScheme(
 )
 
 private val ArsShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(18.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(18.dp),
 )
 
 private val LocalArsColors = staticCompositionLocalOf { DarkExtra }
