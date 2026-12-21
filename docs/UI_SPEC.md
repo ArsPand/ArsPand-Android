@@ -46,7 +46,7 @@ The exact values are in `ui/Theme.kt`; keep this table equal to it.
 
 **Formats (everywhere in the app, in both languages, Latin digits):** dates `2026-12-21` (year-month-day), with a time `2026-12-21 08:45`. Sizes have at most two decimals and no trailing zero (`1 GB`, `1.5 GB`, `12.34 GB`). Durations show the two largest units and leave out a unit that is zero (`2 days 11 hours`, `1 day`, `5 hours 3 minutes`).
 
-Shape (small radii): cards 12 pt, server rows and the big buttons 10 pt, small elements 6-8 pt; cards have a 1 pt outline, no shadows. Server rows are 48 pt high (42 pt on small screens), always lower than the 56 pt Connect button. The traffic ring is thin (stroke = diameter / 16). Spacing: 20 pt screen
+Shape (small radii): cards 12 pt, server rows and the big buttons 10 pt, small elements 6-8 pt; cards have a 1 pt outline, no shadows. Server rows are 48 pt high (42 pt on small screens), always lower than the 56 pt Connect button. The traffic ring is thin (stroke = diameter / 16); on Home it is small (72 pt, 64 pt on small screens) with the "left" word in the ring color (green), on Usage it is 120 pt. Spacing: 20 pt screen
 margin, 16 pt (12 pt on small screens) between cards, 16 pt inside cards. Type: the platform font; titles semibold; body
 14-16 pt.
 
@@ -81,7 +81,7 @@ Scrolling content with the **Connect** button pinned to the bottom of the screen
    **Settings**: app version, core version and **Copy logs** (the diagnostic log for support; it holds no password). New settings go there.
 2. **Notice banner, first below the header:** the newest notice (title and first line); tapping opens a dialog with all notices
    in the Markdown subset of the API. Showing them reports them as seen.
-3. Account card (a slightly green card): a green-tinted circle with a green person icon, the username in bold, the state with a dot, a thin vertical line, and the people icon with "N Shared users". The state text has the color of its dot. The state is **Active account**
+3. Account card (a slightly green card): a green-tinted circle with a green person icon, the username in bold, the state with a dot, a thin vertical line, and the people icon with "N Shared users". The state text has the color of its dot and the same size as the "Shared users" words (body small on narrow phones). The state is **Active account**
    (green) only when the account is enabled **and has an active plan**; otherwise **Plan ready** (green; a plan waits and starts with the connection), **No active plan** (red) or **Account disabled** (red).
 4. Plan card: plan name, "Expires in N days" (or Expired / waiting / no time limit), the end date and time, and a ring with the
    traffic left in the middle (green; amber under 25%, red under 10% or when expired).
