@@ -38,6 +38,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import io.github.crazyfull.arspand.data.Format
+import androidx.compose.ui.unit.sp
 import io.github.crazyfull.arspand.R
 import io.github.crazyfull.arspand.data.Account
 import io.github.crazyfull.arspand.data.Markdown
@@ -47,6 +49,15 @@ import io.github.crazyfull.arspand.data.Notice
 @Composable
 fun AppIcon(@DrawableRes id: Int, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onSurface, size: Dp = 24.dp) {
     Icon(painter = painterResource(id), contentDescription = null, modifier = modifier.size(size), tint = tint)
+}
+
+/** The flag of a server's country, or a globe when it has none. */
+@Composable
+fun ServerFlag(country: String, modifier: Modifier = Modifier) {
+    if (Format.hasFlag(country))
+        Text(text = Format.flag(country), fontSize = 22.sp, modifier = modifier)
+    else
+        AppIcon(R.drawable.ic_globe, modifier = modifier, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 24.dp)
 }
 
 /** Small phones (an iPhone 6s is 667 pt tall; many Androids are 640-720 dp): the screens use tighter spacing and smaller art. */

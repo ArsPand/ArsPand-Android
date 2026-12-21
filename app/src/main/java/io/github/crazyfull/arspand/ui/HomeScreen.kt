@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -272,23 +273,23 @@ private fun SettingsDialog(onDismiss: () -> Unit) {
 @Composable
 private fun AccountCard(account: Account) {
     val status = accountStatus(account)
-    ArsCard(modifier = Modifier.fillMaxWidth()) {
+    ArsCard(modifier = Modifier.fillMaxWidth(), color = Ars.colors.accountCard) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+                modifier = Modifier.size(56.dp).clip(CircleShape).background(Ars.colors.avatar),
                 contentAlignment = Alignment.Center,
             ) {
-                AppIcon(R.drawable.ic_person, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 28.dp)
+                AppIcon(R.drawable.ic_person, tint = Ars.colors.success, size = 30.dp)
             }
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = account.username,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -298,32 +299,23 @@ private fun AccountCard(account: Account) {
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = stringResource(status.label),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = status.color,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
             Spacer(Modifier.width(12.dp))
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(36.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant),
+            Box(modifier = Modifier.width(1.dp).height(40.dp).background(MaterialTheme.colorScheme.outline))
+            Spacer(Modifier.width(14.dp))
+            AppIcon(R.drawable.ic_people, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 26.dp)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "${account.sharedUsers} " + stringResource(R.string.shared_users),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(start = 12.dp)) {
-                Text(
-                    text = account.sharedUsers.toString(),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = stringResource(R.string.shared_users),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }
@@ -449,77 +441,81 @@ private fun ServersSection(
     onSelect: (Long) -> Unit,
     onRefresh: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            AppIcon(R.drawable.ic_servers, tint = MaterialTheme.colorScheme.onBackground)
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = stringResource(R.string.servers_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
-            )
-            Box(
-                modifier = Modifier.size(44.dp).clip(CircleShape).clickable(enabled = !refreshing, onClick = onRefresh),
-                contentAlignment = Alignment.Center,
+    // one card: a small "Server" title with the refresh icon, then the rows between thin lines (like the design)
+    ArsCard(modifier = Modifier.fillMaxWidth()) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(44.dp).padding(start = 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (refreshing) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = Ars.colors.success)
-                } else {
-                    AppIcon(R.drawable.ic_refresh, tint = MaterialTheme.colorScheme.onBackground)
+                Text(
+                    text = stringResource(R.string.connection_server),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Box(
+                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable(enabled = !refreshing, onClick = onRefresh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (refreshing) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Ars.colors.success)
+                    } else {
+                        AppIcon(R.drawable.ic_refresh, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp)
+                    }
                 }
             }
-        }
-
-        if (servers.isEmpty()) {
-            Text(
-                text = stringResource(R.string.servers_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        servers.forEach { server ->
-            ServerRow(server = server, selected = server.id == selectedId, enabled = !locked, compact = compact, onClick = { onSelect(server.id) })
+            if (servers.isEmpty()) {
+                Divider()
+                Text(
+                    text = stringResource(R.string.servers_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+            servers.forEach { server ->
+                Divider()
+                ServerRow(server = server, selected = server.id == selectedId, enabled = !locked, compact = compact, onClick = { onSelect(server.id) })
+            }
         }
     }
 }
 
-/** A server: a small bar at the start (green when selected), the name and the flag (no country name or code: the flag says it). */
+@Composable
+private fun Divider() {
+    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outline))
+}
+
+/**
+ * A server row: no background and no border of its own. The selected one has a green bar on the card's edge and a green check
+ * at the end; the flag (or a globe when the server has no country) is always there. Lower than the Connect button (56 dp).
+ */
 @Composable
 private fun ServerRow(server: ServerEntry, selected: Boolean, enabled: Boolean, compact: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = if (selected) Ars.colors.selected else MaterialTheme.colorScheme.surface,
-        // only the selected row has a border (1 dp, a little lighter than its fill)
-        border = if (selected) BorderStroke(1.dp, Ars.colors.selectedBorder) else null,
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(if (compact) 42.dp else 48.dp)
+            .clickable(enabled = enabled, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            // always lower than the Connect button (56 dp)
-            modifier = Modifier.height(if (compact) 40.dp else 46.dp).padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(22.dp)
-                    .clip(CircleShape)
-                    .background(if (selected) Ars.colors.success else MaterialTheme.colorScheme.outline),
-            )
-            Spacer(Modifier.width(14.dp))
-            Text(
-                text = server.name,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(text = Format.flag(server.country), style = MaterialTheme.typography.titleMedium)
+        Box(modifier = Modifier.width(3.dp).fillMaxHeight().background(if (selected) Ars.colors.success else Color.Transparent))
+        Spacer(Modifier.width(13.dp))
+        Text(
+            text = server.name,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Normal,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(10.dp))
+        ServerFlag(server.country)
+        Box(modifier = Modifier.width(48.dp), contentAlignment = Alignment.Center) {
+            if (selected)
+                AppIcon(R.drawable.ic_check, tint = Ars.colors.success, size = 22.dp)
         }
     }
 }

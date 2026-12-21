@@ -95,7 +95,7 @@ private fun PlanItem(profile: Profile) {
             if (profile.isExpired && profile.endedAt > 0)
                 Detail(stringResource(R.string.plan_expired_on, Format.dateTime(profile.endedAt)), null)
             else if (profile.isActive && profile.expiresAt > 0)
-                Detail(stringResource(R.string.plan_ends, Format.dateTime(profile.expiresAt)), null)
+                Detail(stringResource(R.string.plan_time_left, Format.duration(res, secondsLeft(profile))), null)
         }
     }
 }

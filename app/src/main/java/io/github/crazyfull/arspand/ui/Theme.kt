@@ -37,12 +37,14 @@ class ArsColors(
     val selectedBorder: Color,  // its 1 dp border, a little lighter than the fill
     val ringTrack: Color,       // the empty part of the traffic ring
     val accent: Color,
+    val accountCard: Color,     // the account card on Home (a little green in it)
+    val avatar: Color,          // the circle behind the user icon
 )
 
 private val LightExtra = ArsColors(
-    success = Color(0xFF14893F),
+    success = Color(0xFF3EA857),
     onSuccess = Color(0xFFFFFFFF),
-    connect = Color(0xFF0F9A48),
+    connect = Color(0xFF409456),
     onConnect = Color(0xFFFFFFFF),
     danger = Color(0xFFC2454A),
     onDanger = Color(0xFFFFFFFF),
@@ -52,13 +54,15 @@ private val LightExtra = ArsColors(
     selected = Color(0xFFE4E6EB),
     selectedBorder = Color(0xFFC3C6CF),
     ringTrack = Color(0xFFD9DBE1),
-    accent = Color(0xFF14893F),
+    accent = Color(0xFF3EA857),
+    accountCard = Color(0xFFEAF4EE),
+    avatar = Color(0xFFD3E9DA),
 )
 
 private val DarkExtra = ArsColors(
-    success = Color(0xFF4CD97B),
+    success = Color(0xFF3EA857),
     onSuccess = Color(0xFF06240F),
-    connect = Color(0xFF0F9A48),
+    connect = Color(0xFF409456),
     onConnect = Color(0xFFFFFFFF),
     danger = Color(0xFFC2454A),
     onDanger = Color(0xFFFFFFFF),
@@ -68,11 +72,13 @@ private val DarkExtra = ArsColors(
     selected = Color(0xFF3A3B41),
     selectedBorder = Color(0xFF55565E),
     ringTrack = Color(0xFF4A4A4F),
-    accent = Color(0xFF4CD97B),
+    accent = Color(0xFF3EA857),
+    accountCard = Color(0xFF121C1E),
+    avatar = Color(0xFF263230),
 )
 
 private val LightScheme = lightColorScheme(
-    primary = Color(0xFF0F9A48),
+    primary = Color(0xFF3EA857),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFDDF3E5),
     onPrimaryContainer = Color(0xFF0B5A2B),
@@ -93,20 +99,20 @@ private val LightScheme = lightColorScheme(
 )
 
 private val DarkScheme = darkColorScheme(
-    primary = Color(0xFF0F9A48),
+    primary = Color(0xFF3EA857),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFF1F3D2B),
+    primaryContainer = Color(0xFF1E3A28),
     onPrimaryContainer = Color(0xFFE6F7EC),
-    secondary = Color(0xFF9C9CA3),
-    onSecondary = Color(0xFF121214),
-    background = Color(0xFF121214),
+    secondary = Color(0xFFA7AAAF),
+    onSecondary = Color(0xFF0C1014),
+    background = Color(0xFF0C1014),
     onBackground = Color(0xFFF3F3F5),
-    surface = Color(0xFF1A1A1D),
+    surface = Color(0xFF1B1E23),
     onSurface = Color(0xFFF3F3F5),
-    surfaceVariant = Color(0xFF2A2A2E),
-    onSurfaceVariant = Color(0xFF9C9CA3),
-    outline = Color(0xFF3F3F45),
-    outlineVariant = Color(0xFF2A2A2F),
+    surfaceVariant = Color(0xFF262A30),
+    onSurfaceVariant = Color(0xFFA7AAAF),
+    outline = Color(0xFF2A2D32),
+    outlineVariant = Color(0xFF24282B),
     error = Color(0xFFEF6B6B),
     onError = Color(0xFF2A0D0D),
     errorContainer = Color(0xFF3F2124),

@@ -24,15 +24,16 @@ contract: tokens, screens, texts and rules. Change it first, then both apps.
 
 | Token | Dark | Light |
 |---|---|---|
-| background | `#121214` | `#F3F4F6` |
-| surface (cards) | `#1A1A1D` | `#FFFFFF` |
-| surface muted / avatar | `#2A2A2E` | `#E8E9ED` |
-| outline / outline variant (card border) | `#3F3F45` / `#2A2A2F` | `#C9CBD2` / `#E3E4E9` |
-| selected server row | `#3A3B41` | `#E4E6EB` |
+| background | `#0C1014` | `#F3F4F6` |
+| surface (cards, server card) | `#1B1E23` | `#FFFFFF` |
+| account card / avatar circle | `#121C1E` / `#263230` | `#EAF4EE` / `#D3E9DA` |
+| surface muted | `#262A30` | `#E8E9ED` |
+| outline (dividers) / outline variant (card border) | `#2A2D32` / `#24282B` | `#C9CBD2` / `#E3E4E9` |
+| selected server row | no fill, no border: a green bar and a check | the same |
 | text | `#F3F3F5` | `#17181B` |
-| text muted | `#9C9CA3` | `#666A73` |
-| success (connected text, ring, dots) | `#4CD97B` | `#14893F` |
-| connect button | `#0F9A48` (white text) | `#0F9A48` (white text) |
+| text muted | `#A7AAAF` | `#666A73` |
+| green (text, ring, dots, bar, check, primary) | `#3EA857` | `#3EA857` |
+| connect button | `#409456` (white text) | `#409456` (white text) |
 | disconnect button | `#C2454A` (white text) | `#C2454A` (white text) |
 | traffic ring track | `#4A4A4F` | `#D9DBE1` |
 | warning | `#E0A93B` | `#B7791F` |
@@ -41,7 +42,9 @@ contract: tokens, screens, texts and rules. Change it first, then both apps.
 
 The exact values are in `ui/Theme.kt`; keep this table equal to it.
 
-Shape (small radii): cards 12 pt, server rows and the big buttons 10 pt, small elements 6-8 pt; cards have a 1 pt outline, no shadows. Only the **selected** server row has a border (1 pt, `#55565E` dark / `#C3C6CF` light, a little lighter than its fill); other rows have none. Server rows are 46 pt high (40 pt on small screens), always lower than the 56 pt Connect button. The traffic ring is thin (stroke = diameter / 16). Spacing: 20 pt screen
+**Formats (everywhere in the app, in both languages, Latin digits):** dates `2026-12-21` (year-month-day), with a time `2026-12-21 08:45`. Sizes have at most two decimals and no trailing zero (`1 GB`, `1.5 GB`, `12.34 GB`). Durations show the two largest units and leave out a unit that is zero (`2 days 11 hours`, `1 day`, `5 hours 3 minutes`).
+
+Shape (small radii): cards 12 pt, server rows and the big buttons 10 pt, small elements 6-8 pt; cards have a 1 pt outline, no shadows. Server rows are 48 pt high (42 pt on small screens), always lower than the 56 pt Connect button. The traffic ring is thin (stroke = diameter / 16). Spacing: 20 pt screen
 margin, 16 pt (12 pt on small screens) between cards, 16 pt inside cards. Type: the platform font; titles semibold; body
 14-16 pt.
 
@@ -76,12 +79,12 @@ Scrolling content with the **Connect** button pinned to the bottom of the screen
    **Settings**: app version, core version and **Copy logs** (the diagnostic log for support; it holds no password). New settings go there.
 2. **Notice banner, first below the header:** the newest notice (title and first line); tapping opens a dialog with all notices
    in the Markdown subset of the API. Showing them reports them as seen.
-3. Account card: avatar, username, the state with a dot, and the number of shared users. The state is **Active account**
+3. Account card (a slightly green card): a green-tinted circle with a green person icon, the username in bold, the state with a dot, a thin vertical line, and the people icon with "N Shared users". The state text has the color of its dot. The state is **Active account**
    (green) only when the account is enabled **and has an active plan**; otherwise **Plan ready** (green; a plan waits and starts with the connection), **No active plan** (red) or **Account disabled** (red).
-4. Plan card: plan name, "Expires in N days" (or Expired / waiting / no time limit), the end date, and a ring with the
+4. Plan card: plan name, "Expires in N days" (or Expired / waiting / no time limit), the end date and time, and a ring with the
    traffic left in the middle (green; amber under 25%, red under 10% or when expired).
 5. Warning cards: account disabled; **"Your plan has expired"** (short, no "may not work").
-6. Servers: a list of name + flag (no country name or code: the flag says it); the selected row is lighter and has a green bar at its start. Selecting
+6. Servers: **one card** with a muted "Server" title (and the refresh icon) and the rows between thin lines. A row is the name, then the flag (a **globe** drawn as an icon when the server has no country) and a slot for the check. The selected row has **no background and no border**: a 3 pt green bar on the card's edge and a green check at the end. The old stacked-servers icon is not used anywhere. Selecting
    stores the choice. The list is locked while connecting (no explanation text). A refresh button syncs the account again.
 7. Connect button (green, rounded rectangle): **Connect**. While connecting it is an **outlined green** button with a spinner and "Connecting…" (a tap cancels) and, under it, the core's own schedule: **"Next try in N s"**, or "Trying now…" while an attempt runs (from `arspand_core_next_retry_ms`). When disabled it is the same green, faded (never grey: grey is the selected-row look). **It is disabled without
    an enabled account and a plan that is active or waiting; with neither, the app asks the server again every 30 s, so a plan added in the panel unlocks the button without a manual refresh.** A failure shows one line in red under the button.
@@ -106,12 +109,12 @@ Scrolling content with the red **Disconnect** button pinned to the bottom:
 ### Plans
 
 Every plan of the account, active first: name, status chip (Active green, Waiting amber, **Expired red**), traffic as
-**"used of total used"** with a thin bar (the same for an expired plan), valid-for, started, and the end or expiry date.
+**"used of total used"** with a thin bar (the same for an expired plan), valid-for, started, and for an active plan **"Time left: 2 days 11 hours"** (not the end date); an expired plan shows when it expired.
 
 ### Account
 
 Only what belongs to the signed-in user: avatar, username, the account state (as on Home), shared users, the current plan, and
-**Sign out** (confirmation dialog). **Change password** opens a page of its own (back arrow): Current password, New password, Repeat (one Show/Hide toggle for all three), the message between the fields and the button (never behind the keyboard), the button with a spinner. The current password is checked on the phone; 4 to 64 characters; the two new ones must match and differ from the current one. Success: a dialog says the VPN was disconnected. No app info, no refresh button, no diagnostics.
+**Sign out** (confirmation dialog). **Change password** opens a page of its own, drawn outside the tab bar with the status-bar / keyboard insets of the sign-in screen (back arrow): Current password, New password, Repeat (one Show/Hide toggle for all three), the message between the fields and the button (never behind the keyboard), the button with a spinner. The current password is checked on the phone; 4 to 64 characters; the two new ones must match and differ from the current one. Success: a dialog says the VPN was disconnected. No app info, no refresh button, no diagnostics.
 
 ### Navigation
 

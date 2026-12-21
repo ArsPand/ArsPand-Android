@@ -48,7 +48,6 @@
     <string name="plan_expired_on">Expired on %1$s</string>
     <string name="plan_waiting">Starts when the current plan ends</string>
     <string name="plan_unlimited_time">No time limit</string>
-    <string name="plan_ends">Ends %1$s</string>
     <string name="traffic_total">Total</string>
     <string name="traffic_left">left</string>
     <string name="traffic_unlimited">Unlimited</string>
@@ -148,4 +147,5 @@
     <string name="password_changed_body">The new password is saved. The VPN was disconnected so that it can sign in with it; connect again when you like.</string>
     <string name="password_unknown_title">No answer from the server</string>
     <string name="password_unknown_body">The password may or may not have been changed. If the app asks for your password later, type the new one.</string>
+    <string name="plan_time_left">Time left: %1$s</string>
 </resources>
