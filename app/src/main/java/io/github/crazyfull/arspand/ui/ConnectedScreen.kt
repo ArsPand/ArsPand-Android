@@ -93,6 +93,7 @@ fun ConnectedScreen(onDisconnect: () -> Unit) {
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                         if (server != null) {
                             Spacer(Modifier.width(8.dp))
@@ -196,10 +197,10 @@ private fun InfoRow(@DrawableRes icon: Int, label: String, value: @Composable ()
             text = label,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
+            softWrap = false,
         )
         Spacer(Modifier.width(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) { value() }
+        Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { value() }
     }
 }
 

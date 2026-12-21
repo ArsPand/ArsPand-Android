@@ -42,6 +42,8 @@ contract: tokens, screens, texts and rules. Change it first, then both apps.
 
 The exact values are in `ui/Theme.kt`; keep this table equal to it.
 
+**Narrow screens (360 dp wide, e.g. a Galaxy S4 at 1080x1920 / 441 ppi, and an iPhone 6s):** in a label + value row the label never wraps or shrinks (one line) and the value takes the rest, right aligned, and may wrap to a second line (so a long sentence such as "Starts when the current plan ends" never squeezes the label into a column). On Home, below 400 dp the account card uses a smaller avatar and puts the shared users as the people icon + number with the words under them, so the user name and the state stay whole. A server name and a reason in the sessions list ellipsize before anything else is cut.
+
 **Formats (everywhere in the app, in both languages, Latin digits):** dates `2026-12-21` (year-month-day), with a time `2026-12-21 08:45`. Sizes have at most two decimals and no trailing zero (`1 GB`, `1.5 GB`, `12.34 GB`). Durations show the two largest units and leave out a unit that is zero (`2 days 11 hours`, `1 day`, `5 hours 3 minutes`).
 
 Shape (small radii): cards 12 pt, server rows and the big buttons 10 pt, small elements 6-8 pt; cards have a 1 pt outline, no shadows. Server rows are 48 pt high (42 pt on small screens), always lower than the 56 pt Connect button. The traffic ring is thin (stroke = diameter / 16). Spacing: 20 pt screen
