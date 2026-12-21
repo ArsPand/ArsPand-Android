@@ -28,6 +28,18 @@ object Repository : ArsPandNative.AuthListener {
         data class Failure(val kind: FailureKind, val detail: String) : SignInResult
     }
 
+    /** What the Sessions list on the Usage screen shows. [status] is an ArsPandNative result when [error] is set. */
+    data class SessionsUi(
+        val items: List<SessionEntry> = emptyList(),
+        val nextBefore: Long = 0L,
+        val loading: Boolean = false,
+        val loaded: Boolean = false,
+        val error: Boolean = false,
+        val status: Int = -1,
+    )
+
+    enum class PasswordOutcome { Changed, Weak, WrongSaved, TooManyAttempts, Disabled, Network, Server, Unknown, Unsupported }
+
     /** The last sync: [status] is an ArsPandNative result (-1 before the first). */
     data class SyncInfo(val syncing: Boolean = false, val status: Int = -1, val message: String = "", val atMillis: Long = 0L)
 
@@ -57,6 +69,8 @@ object Repository : ArsPandNative.AuthListener {
     private val mutableUsername = MutableStateFlow("")
     private val mutableLoad = MutableStateFlow(LoadState())
     private val mutableSeen = MutableStateFlow<Set<Long>>(emptySet())
+    private val mutableSessions = MutableStateFlow(SessionsUi())
+    private var sessionsJob: Job? = null
 
     val phase: StateFlow<Phase> = mutablePhase
     val snapshot: StateFlow<VpnSnapshot> = mutableSnapshot
@@ -67,6 +81,9 @@ object Repository : ArsPandNative.AuthListener {
 
     /** The notices the user has already opened (saved: the red dot does not come back after a restart). */
     val seenNotices: StateFlow<Set<Long>> = mutableSeen
+
+    /** The connection history (Usage screen). Asked for only when that screen is opened, never in the background. */
+    val sessions: StateFlow<SessionsUi> = mutableSessions
 
     val savedServer: String get() = store.server
     val savedUsername: String get() = store.username
@@ -220,6 +237,8 @@ object Repository : ArsPandNative.AuthListener {
             }
         }
         store.clear()
+        sessionsJob?.cancel()
+        mutableSessions.value = SessionsUi()
         mutableSeen.value = emptySet()
         mutableUsername.value = ""
         mutableSnapshot.value = VpnSnapshot.Empty
@@ -324,6 +343,74 @@ object Repository : ArsPandNative.AuthListener {
         if (handle == 0L || !shownNotices.add(id))
             return
         scope.launch(Dispatchers.IO) { ArsPandNative.authMarkNoticesShown(handle, longArrayOf(id)) }
+    }
+
+    // ------------------------------------------------------------------------------------------ sessions
+
+    private const val SESSIONS_PAGE = 30
+
+    /** The Usage screen was opened (or the user asked again): load the first page. */
+    fun openSessions() = loadSessions(first = true)
+
+    /** The "Show more" button: the next (older) page. */
+    fun moreSessions() = loadSessions(first = false)
+
+    private fun loadSessions(first: Boolean) {
+        val handle = authHandle
+        val current = mutableSessions.value
+        if (handle == 0L || current.loading || (!first && current.nextBefore == 0L))
+            return
+        val before = if (first) 0L else current.nextBefore
+        mutableSessions.value = if (first) SessionsUi(loading = true) else current.copy(loading = true, error = false)
+        sessionsJob = scope.launch(Dispatchers.IO) {
+            val (status, answer) = ArsPandNative.sessions(handle, SESSIONS_PAGE, before)
+            val page = if (status == ArsPandNative.OK) SessionsPage.parse(answer) else null
+            if (handle != authHandle)
+                return@launch
+            if (page != null) {
+                val items = if (first) page.sessions else mutableSessions.value.items + page.sessions
+                mutableSessions.value = SessionsUi(items = items, nextBefore = page.nextBefore, loaded = true)
+            } else {
+                val old = mutableSessions.value
+                mutableSessions.value = old.copy(loading = false, error = true, status = status)
+                // 401: the password changed or the account is gone; a sync handles it (the same rule as a refresh)
+                if (status == ArsPandNative.INVALID_CREDENTIALS)
+                    refresh()
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------ change password
+
+    /**
+     * Changes the password of the account. [current] is what the user typed: it is compared with the saved password here (the
+     * saved one is what the server gets as the old password), so a typo never reaches the server. Blocking: IO dispatcher.
+     * On success the new password is saved first of all and the VPN is stopped (its tunnels log in with the old one).
+     */
+    suspend fun changePassword(current: String, new: String): PasswordOutcome = withContext(Dispatchers.IO) {
+        val handle = authHandle
+        if (handle == 0L || current != store.password)
+            return@withContext PasswordOutcome.WrongSaved
+        val (status, answer) = ArsPandNative.changePassword(handle, new)
+        when (status) {
+            ArsPandNative.OK -> {
+                store.password = new                    // before anything else
+                store.needsPassword = false
+                TunnelVpnService.requestStop(appContext)
+                PasswordOutcome.Changed
+            }
+            ArsPandNative.BAD_REQUEST -> if (errorCodeOf(answer) == "weak_password") PasswordOutcome.Weak else PasswordOutcome.Server
+            ArsPandNative.INVALID_CREDENTIALS -> {
+                refresh()                               // the saved password is not valid any more: a sync asks for a new one
+                PasswordOutcome.WrongSaved
+            }
+            ArsPandNative.TOO_MANY_ATTEMPTS -> PasswordOutcome.TooManyAttempts
+            ArsPandNative.ACCOUNT_DISABLED -> PasswordOutcome.Disabled
+            ArsPandNative.NETWORK_ERROR -> PasswordOutcome.Network
+            ArsPandNative.PASSWORD_UNKNOWN -> PasswordOutcome.Unknown
+            ArsPandNative.UNSUPPORTED -> PasswordOutcome.Unsupported
+            else -> PasswordOutcome.Server
+        }
     }
 
     // ------------------------------------------------------------------------------------------ internals

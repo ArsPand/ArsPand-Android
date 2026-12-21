@@ -99,8 +99,9 @@ Scrolling content with the red **Disconnect** button pinned to the bottom:
 
 - Traffic card: ring plus Used, Remaining, Total (or Unlimited).
 - Time left, and the download / upload limits when the plan has them.
-- **Sessions**: the list of the user's connections. Until the server has the API, an empty state: "Your sessions will
-  appear here".
+- **Sessions**: the user's connections, newest first, one card with rows: start time and duration (green dot + "Online now" for
+  an active one), download / upload with the arrows, and why it ended in words. Loaded when the screen opens; a refresh icon in the
+  header; **Show more** for older pages; a spinner while loading; an error card with **Try again**; an empty state when there are none.
 
 ### Plans
 
@@ -110,7 +111,7 @@ Every plan of the account, active first: name, status chip (Active green, Waitin
 ### Account
 
 Only what belongs to the signed-in user: avatar, username, the account state (as on Home), shared users, the current plan, and
-**Sign out** (confirmation dialog). **Change password** will be added here. No app info, no refresh button, no diagnostics.
+**Sign out** (confirmation dialog). **Change password** opens a page of its own (back arrow): Current password, New password, Repeat (one Show/Hide toggle for all three), the message between the fields and the button (never behind the keyboard), the button with a spinner. The current password is checked on the phone; 4 to 64 characters; the two new ones must match and differ from the current one. Success: a dialog says the VPN was disconnected. No app info, no refresh button, no diagnostics.
 
 ### Navigation
 

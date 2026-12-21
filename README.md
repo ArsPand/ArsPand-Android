@@ -39,7 +39,7 @@ ArsPandCore ref, and whether to publish the APKs to a release. Secrets:
 
 ## Notes
 
-* The sessions list of the Usage screen is waiting for a server API.
+* The sessions list and Change password need an ArsPandCore with the sessions / password endpoints (PR "Sessions and password endpoints"); build the workflow with that `core_ref` until it is merged. Without it the app builds and says "not available".
 * The Connected page shows the traffic of the connection: build with an ArsPandCore that has the traffic counters (ArsPandCore master)
   (see [docs/ROADMAP.md](docs/ROADMAP.md)).
 * The password is stored in the app-private preferences (`allowBackup` is off). Moving it to the Android Keystore is a

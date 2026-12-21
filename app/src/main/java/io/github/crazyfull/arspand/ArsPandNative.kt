@@ -16,6 +16,12 @@ object ArsPandNative {
     const val SERVER_ERROR = 6
     const val NETWORK_ERROR = 7
 
+    /** The core inside the app is too old to have the call (sessions, change password). */
+    const val UNSUPPORTED = 99
+
+    /** Change password: no answer came and the server could not be asked either; the password may or may not be changed. */
+    const val PASSWORD_UNKNOWN = 100
+
     /** Called on a library thread after every finished sync of the timer. */
     interface AuthListener {
         fun onSync(status: Int, httpStatus: Int, changed: Boolean, cleared: Boolean, message: ByteArray?)
@@ -47,6 +53,10 @@ object ArsPandNative {
     @JvmStatic external fun authNoticesJson(handle: Long): ByteArray?
     @JvmStatic external fun authMarkNoticesShown(handle: Long, ids: LongArray)
 
+    /** [status] is an IntArray(1) that receives the status; the result is the body of the answer as received (or null). Blocks. */
+    @JvmStatic external fun authSessions(handle: Long, limit: Int, before: Long, status: IntArray): ByteArray?
+    @JvmStatic external fun authChangePassword(handle: Long, newPassword: ByteArray, status: IntArray): ByteArray?
+
     @JvmStatic external fun coreCreate(auth: Long, configId: Long, options: ByteArray?): Long
     @JvmStatic external fun coreRun(handle: Long): Int
     @JvmStatic external fun coreStop(handle: Long)
@@ -75,6 +85,19 @@ object ArsPandNative {
         return handle
     }
     fun setCredentials(handle: Long, user: String, password: String) = authSetCredentials(handle, bytes(user), bytes(password))
+    /** One page of the connection history: the status and the answer (JSON text, or null). Not on the UI thread. */
+    fun sessions(handle: Long, limit: Int, before: Long): Pair<Int, String?> {
+        val status = IntArray(1)
+        val answer = text(authSessions(handle, limit, before, status))
+        return status[0] to answer
+    }
+
+    /** Changes the password: the status and the answer (JSON text, or null). Not on the UI thread. */
+    fun changePassword(handle: Long, newPassword: String): Pair<Int, String?> {
+        val status = IntArray(1)
+        val answer = text(authChangePassword(handle, bytes(newPassword), status))
+        return status[0] to answer
+    }
     fun setSeller(handle: Long, seller: String) = authSetSeller(handle, bytes(seller))
     fun dataJson(handle: Long): String? = text(authDataJson(handle))
     fun restoreData(handle: Long, json: String): Boolean = authRestoreData(handle, bytes(json))
