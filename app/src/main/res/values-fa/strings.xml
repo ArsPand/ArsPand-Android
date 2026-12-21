@@ -79,7 +79,7 @@
     <string name="usage_time_left">زمان باقی‌مانده</string>
     <string name="sessions_title">نشست‌ها</string>
     <string name="sessions_empty_title">نشست‌های شما اینجا نمایش داده می‌شود</string>
-    <string name="sessions_empty_body">تاریخچه‌ی اتصال‌های شما به‌زودی اضافه می‌شود.</string>
+    <string name="sessions_empty_body">بعد از اولین اتصال، اتصال‌های شما اینجا نمایش داده می‌شود.</string>
     <string name="plans_title">پلن‌ها</string>
     <string name="plans_empty">این حساب پلنی ندارد.</string>
     <string name="status_active">فعال</string>
@@ -124,4 +124,28 @@
     <string name="settings_core_version">نسخه هسته</string>
     <string name="settings_copy_logs">کپی گزارش‌ها</string>
     <string name="settings_copy_logs_hint">گزارش عیب‌یابی را برای ارسال به پشتیبانی کپی می‌کند. رمز عبور در آن نیست.</string>
+    <string name="sessions_error">بارگذاری نشست‌ها ممکن نشد. اتصال اینترنت را بررسی کنید.</string>
+    <string name="sessions_unsupported">نشست‌ها در این نسخه از برنامه در دسترس نیست.</string>
+    <string name="sessions_more">نمایش بیشتر</string>
+    <string name="session_online">هم‌اکنون آنلاین</string>
+    <string name="cause_user_request">قطع‌شده</string>
+    <string name="cause_timeout">پایان زمان</string>
+    <string name="cause_lost">قطع ارتباط</string>
+    <string name="cause_admin">ریست توسط ارائه‌دهنده</string>
+    <string name="password_change_title">تغییر رمز عبور</string>
+    <string name="password_change_note">رمز جدید برای سرویس‌های دیگر ارائه‌دهنده‌تان (مثلاً هات‌اسپات) هم اعمال می‌شود و دستگاه‌های دیگر شما آن را می‌پرسند.</string>
+    <string name="password_current">رمز عبور فعلی</string>
+    <string name="password_new">رمز عبور جدید</string>
+    <string name="password_new_again">تکرار رمز عبور جدید</string>
+    <string name="password_change_action">تغییر رمز عبور</string>
+    <string name="error_weak_password">رمز جدید باید ۴ تا ۶۴ کاراکتر باشد.</string>
+    <string name="password_mismatch">دو رمز جدید یکسان نیستند.</string>
+    <string name="password_same">رمز جدید با رمز فعلی یکی است.</string>
+    <string name="password_current_wrong">رمز عبور فعلی اشتباه است.</string>
+    <string name="password_not_changed_network">اتصال به سرور ممکن نشد. رمز عبور تغییر نکرد.</string>
+    <string name="password_unsupported">تغییر رمز در این نسخه از برنامه در دسترس نیست.</string>
+    <string name="password_changed_title">رمز عبور تغییر کرد</string>
+    <string name="password_changed_body">رمز جدید ذخیره شد. VPN قطع شد تا با رمز جدید وارد شود؛ هر وقت خواستید دوباره وصل شوید.</string>
+    <string name="password_unknown_title">پاسخی از سرور نرسید</string>
+    <string name="password_unknown_body">ممکن است رمز تغییر کرده باشد یا نکرده باشد. اگر بعداً برنامه رمز خواست، رمز جدید را وارد کنید.</string>
 </resources>

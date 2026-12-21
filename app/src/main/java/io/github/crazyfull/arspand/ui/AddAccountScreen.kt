@@ -305,7 +305,7 @@ fun AddAccountScreen(reauth: Boolean) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ErrorBanner(text: String) {
+internal fun ErrorBanner(text: String) {
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(text) { requester.bringIntoView() }
     Row(
@@ -329,7 +329,7 @@ private fun ErrorBanner(text: String) {
 }
 
 @Composable
-private fun PrimaryAction(text: String, busy: Boolean, onClick: () -> Unit) {
+internal fun PrimaryAction(text: String, busy: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = !busy,

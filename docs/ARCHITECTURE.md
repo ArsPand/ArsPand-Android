@@ -22,7 +22,7 @@ jni/           arspand_jni.cpp, Android.mk, Application.mk  (builds libarspand.s
 * `HomeScreen` shows `ConnectedScreen` while `VpnStatus.state` is `Connected`, else the idle page: header, notice banner,
   account card, plan card with the traffic ring, server list, and the Connect button pinned at the bottom (the content
   scrolls above it). `ConnectedScreen` is the green shield, the server / account / duration / downloaded / uploaded card
-  and the pinned Disconnect button. `UsageScreen` has an empty **sessions** area (waiting for a server API).
+  and the pinned Disconnect button. `UsageScreen` lists the **sessions** (`Repository.sessions`, loaded when the screen opens). `AccountScreen` opens `ChangePasswordScreen` (a sub-page of the Account tab, `Repository.changePassword`).
   `AccountScreen` is the user's info and Sign out only.
 * Whether the user may connect is `Account.canConnect` (enabled and has an `active` plan); the Connect button follows it.
 * `Theme.kt` holds the colour tokens (no blue; dark only, `ALWAYS_DARK`). `Components.kt` has `ArsCard`, `ProgressRing`,
@@ -125,6 +125,15 @@ version of the APK (and of the Play/system "App info"). The code reads it only t
 which sends `platform`, `osVersion`, `appVersion` and its own `coreVersion` (and a `User-Agent`) in every API request. The Settings dialog
 shows the app and core versions (`ArsPandNative.coreVersion()`). To release a new version change `version.properties` only (raise `versionCode` every time). The JNI
 function binds the core symbols weakly (`arspand_auth_set_client_info`, `arspand_core_version`, `arspand_core_next_retry_ms`), so an older core still builds; it just does not send the version / has no countdown.
+
+## Sessions and change password
+
+Both call ArsPandCore's one-shot requests (`arspand_auth_sessions`, `arspand_auth_change_password`; JNI `authSessions` /
+`authChangePassword`, bound weakly: a core without them answers `UNSUPPORTED` (99) and the screens say it is not available).
+`Repository.openSessions()/moreSessions()` run them on the IO dispatcher and publish `SessionsUi` (items, `nextBefore`, loading,
+error); `SessionsPage.parse` reads the answer. `Repository.changePassword(current, new)` compares `current` with the saved
+password, calls the core, and on success saves the new password **before anything else** and stops the VPN service. Result
+`PASSWORD_UNKNOWN` (100) = no answer and the server could not be asked. See `SERVER_API.md`.
 
 ## Connecting countdown
 

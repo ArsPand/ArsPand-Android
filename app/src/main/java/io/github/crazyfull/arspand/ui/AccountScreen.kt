@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,10 +38,15 @@ import io.github.crazyfull.arspand.data.Repository
 
 /**
  * Account: everything about the signed-in user and nothing else: who it is, the state of the account and Sign out
- * (Change password will be added here). The app's own info lives on Home, the sync button next to the servers.
+ * and Change password (a page of its own). The app's own info lives on Home, the sync button next to the servers.
  */
 @Composable
 fun AccountScreen(onSignOut: () -> Unit) {
+    var changingPassword by rememberSaveable { mutableStateOf(false) }
+    if (changingPassword) {
+        ChangePasswordScreen(onClose = { changingPassword = false })
+        return
+    }
     val snapshot by Repository.snapshot.collectAsStateWithLifecycle()
     val savedName by Repository.username.collectAsStateWithLifecycle()
     var confirmSignOut by remember { mutableStateOf(false) }
@@ -100,6 +106,12 @@ fun AccountScreen(onSignOut: () -> Unit) {
                 }
             }
         }
+
+        OutlinedButton(
+            onClick = { changingPassword = true },
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = MaterialTheme.shapes.medium,
+        ) { Text(stringResource(R.string.password_change_title)) }
 
         OutlinedButton(
             onClick = { confirmSignOut = true },

@@ -45,10 +45,25 @@ that does not know them ignores them.
 
 Unknown fields are kept in the raw JSON, so a new server field needs no new core.
 
-## Not in the API yet
+## Sessions and password (MikroBase `docs/VPN_APP_API.md` sections 5a and 5b)
 
-**Sessions** (the Usage tab). The MikroBase user panel has `/api/sessions` (id, startedAt, lastUpdate, endedAt, framedIp,
-downloadBytes, uploadBytes, active). The app needs a client endpoint such as `POST /api/client/v1/sessions` with the
-same credentials. When the owner adds it: extend the core (`AuthClient` + C API + JNI), add `SessionsApi`/model in
-`data/`, and replace the empty state in `UsageScreen` with the list (columns like the panel: started, duration, IP,
-download, upload, state).
+**`POST sessions`** (the Usage tab): `{"username","password","limit","before","seller"?}`; the app asks for 30 per page. The answer
+is `{"ok":true,"data":{"serverTime","nextBefore","sessions":[{"id","active","startedAt","endedAt","durationSeconds","framedIp",
+"downloadBytes","uploadBytes","terminateCause"}]}}`, newest first. `nextBefore` is `0` on the last page, otherwise it is sent as
+`before` for the next (older) page (never computed by the app). The app calls it **only when the Usage screen opens** (or the
+user taps the refresh icon / "Show more"), never in the background and never as part of a refresh. Nothing is saved. A `401` here
+asks for a sync (the same rule as 7.3 of the API document).
+The row shows: start time, the duration (or "Online now" for `active`), download / upload and the `terminateCause` in words
+(`User-Request` Disconnected, `Session-Timeout` / `Idle-Timeout` Timed out, `Lost-Carrier` / `Lost-Service` / `NAS-Error`
+Connection lost, `Admin-*` Reset by the provider; an unknown code is not shown).
+
+**`POST password`** (Account tab -> Change password): `{"username","password":<saved>,"newPassword","seller"?}`.
+* The app asks for the current password and compares it with the **saved** one on the phone (a typo never reaches the server),
+  checks 4 to 64 characters and the repetition of the new one, and sends the saved password as the old one.
+* `200`: the core uses the new password at once; the app **saves it first of all** and stops the VPN (the tunnels log in with the
+  password; connect again to use the new one). Other devices get `401` on their next sync and ask for the new password.
+* `400 weak_password`, `429`, `403`, `401` (the saved password is no longer valid: a sync follows and the app asks for a
+  password) as in the API document.
+* No answer (timeout): the core asks the server with the **new** password (a sync with the etag): `200` = it was changed (Ok),
+  `401` = not changed (network error), no answer again = **unknown** (`ARSPAND_PASSWORD_UNKNOWN`): the old password stays; the
+  dialog says so, and a later `401` of a sync leads to the "enter your password" screen where the new one is typed.

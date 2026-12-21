@@ -279,6 +279,33 @@ NATIVE(jbyteArray, coreVersionBytes)(JNIEnv* env, jclass)
     return result;
 }
 
+// The connection history and the password change (ArsPandCore PR "Sessions and password endpoints"). Weak, like the functions
+// above: with a core that does not have them the answer is ARSPAND_UNSUPPORTED (99) and the screens say it is not available.
+extern "C" int arspand_auth_sessions(ArsPandAuth* auth, unsigned limit, long long before, char** answer_json) __attribute__((weak));
+extern "C" int arspand_auth_change_password(ArsPandAuth* auth, const char* new_password, char** answer_json) __attribute__((weak));
+const int ARSPAND_UNSUPPORTED = 99;
+
+// |status| is an int[1]: the status of the call; the result is the body of the answer as received (or null)
+NATIVE(jbyteArray, authSessions)(JNIEnv* env, jclass, jlong handle, jint limit, jlong before, jintArray status)
+{
+    char* answer = nullptr;
+    jint code = ARSPAND_UNSUPPORTED;
+    if (handle && arspand_auth_sessions)
+        code = arspand_auth_sessions(asAuth(handle), static_cast<unsigned>(limit), before, &answer);
+    env->SetIntArrayRegion(status, 0, 1, &code);
+    return takeBytes(env, answer);
+}
+
+NATIVE(jbyteArray, authChangePassword)(JNIEnv* env, jclass, jlong handle, jbyteArray newPassword, jintArray status)
+{
+    char* answer = nullptr;
+    jint code = ARSPAND_UNSUPPORTED;
+    if (handle && arspand_auth_change_password)
+        code = arspand_auth_change_password(asAuth(handle), fromBytes(env, newPassword).c_str(), &answer);
+    env->SetIntArrayRegion(status, 0, 1, &code);
+    return takeBytes(env, answer);
+}
+
 NATIVE(jint, coreNextRetryMs)(JNIEnv*, jclass, jlong handle)
 {
     return (handle && arspand_core_next_retry_ms) ? arspand_core_next_retry_ms(asCore(handle)) : -1;

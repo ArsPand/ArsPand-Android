@@ -2,6 +2,8 @@
 
 ## Done
 
+* Sessions (Usage) and Change password (Account) with the new ArsPandCore endpoints; they need an ArsPandCore that has PR "Sessions and
+  password endpoints" (a core without it still builds; the screens say "not available").
 * Round 3: OS and core version sent to the API, outlined/faded Connect button states, smaller radii, selected-only server border,
   lower server rows, thinner ring, Settings dialog (gear) with Copy logs, core-driven "Next try in N s" under the button.
 * Round 2 fixes: a waiting plan lets the user connect (and the app asks again every 30 s while no plan is usable), the server
@@ -13,7 +15,7 @@
   errors above the keyboard on the login screen (`docs/UI_SPEC.md` is the contract).
 * Repo created from the old `netRectorClient/example/android-mux-tunnel`, rewritten on ArsPandCore.
 * Add-account screen (manual and Base64 import), sign-in with seller / error handling, re-auth mode.
-* Home, Usage (sessions placeholder), Plans, About; light/dark; English and Persian with RTL.
+* Home, Usage (sessions), Plans, Account (change password); light/dark; English and Persian with RTL.
 * Foreground VPN service + hev-socks5-tunnel bridge, screen on/off tunnel count, notification with Disconnect.
 * Manual GitHub workflow builds the 4 ABIs + universal APK (debug and release), optional release publishing.
 * Verified: the app builds in CI, and connects with a real account against the **new** ArsPandServer.
@@ -32,25 +34,24 @@ quota).
 ## Open tasks (in order of likely priority)
 
 1. **MikroBase must document and handle `platform` / `appVersion`** in `docs/VPN_APP_API.md` (`platform`, `osVersion`, `appVersion`, `coreVersion` + the `User-Agent`; needs ArsPandCore PR #17 merged).
-2. **Sessions in Usage.** Needs the server endpoint (see `SERVER_API.md`), then the core + UI work described there.
-3. **Release build check.** Run the workflow with `build_type=release` once, and set up the signing secrets
+2. **Release build check.** Run the workflow with `build_type=release` once, and set up the signing secrets
    (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
-4. **Password storage:** move the password from SharedPreferences to the Android Keystore (EncryptedSharedPreferences or
+3. **Password storage:** move the password from SharedPreferences to the Android Keystore (EncryptedSharedPreferences or
    Keystore-wrapped).
-5. **Rename and icon:** when the final name and icon exist, change `app_name` (both `strings.xml`), the launcher icons
+4. **Rename and icon:** when the final name and icon exist, change `app_name` (both `strings.xml`), the launcher icons
    (`mipmap-anydpi-*`, `ic_launcher_foreground`, `ic_notification`, `ic_shield`) and the `applicationId` if needed.
-6. **Always-on VPN / reconnect:** reconnect after a network change or boot, and a "Block connections without VPN" hint.
-7. **Per-app / split tunnelling** (optional product decision).
-8. **Notifications permission UX** (Android 13+): currently asked at the first Connect; a "no" does not block the VPN.
-9. **Tests:** unit tests for `ImportCode`, `VpnSnapshot.parse`, `Markdown`, `Format`; an instrumented smoke test.
-10. **Accessibility pass** (content descriptions, TalkBack order, font scale), and a tablet / landscape layout.
-11. **iOS app:** build it from `docs/UI_SPEC.md` and the same ArsPandCore C API (xcframework; Network Extension notes are
+5. **Always-on VPN / reconnect:** reconnect after a network change or boot, and a "Block connections without VPN" hint.
+6. **Per-app / split tunnelling** (optional product decision).
+7. **Notifications permission UX** (Android 13+): currently asked at the first Connect; a "no" does not block the VPN.
+8. **Tests:** unit tests for `ImportCode`, `VpnSnapshot.parse`, `Markdown`, `Format`; an instrumented smoke test.
+9. **Accessibility pass** (content descriptions, TalkBack order, font scale), and a tablet / landscape layout.
+10. **iOS app:** build it from `docs/UI_SPEC.md` and the same ArsPandCore C API (xcframework; Network Extension notes are
     in `netRectorClient/docs/ios-network-extension-guide.md`). Keep the two UIs identical.
 
 ## Known limitations and risks
 
-* The core's HTTP call and the tunnels share the account's password; after a password change the app must sync again
-  (it does so on a refused login) and recreate the core handle.
+* The core's HTTP call and the tunnels share the account's password. Change password stops the VPN (a running core keeps the old
+  password); the next Connect creates a new core with the new one.
 * A handshake shorter than 9 bytes with no 0xFF byte can be mistaken by the server for the start of an auth packet
   (documented in ArsPandServer `docs/PROTOCOL.md`).
 * The auth packet is obfuscation, not encryption; the password is protected by TLS only on `https` sync and `tls` tunnels.
