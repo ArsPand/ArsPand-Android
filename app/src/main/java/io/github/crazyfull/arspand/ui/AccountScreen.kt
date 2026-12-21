@@ -41,12 +41,7 @@ import io.github.crazyfull.arspand.data.Repository
  * and Change password (a page of its own). The app's own info lives on Home, the sync button next to the servers.
  */
 @Composable
-fun AccountScreen(onSignOut: () -> Unit) {
-    var changingPassword by rememberSaveable { mutableStateOf(false) }
-    if (changingPassword) {
-        ChangePasswordScreen(onClose = { changingPassword = false })
-        return
-    }
+fun AccountScreen(onSignOut: () -> Unit, onChangePassword: () -> Unit) {
     val snapshot by Repository.snapshot.collectAsStateWithLifecycle()
     val savedName by Repository.username.collectAsStateWithLifecycle()
     var confirmSignOut by remember { mutableStateOf(false) }
@@ -108,7 +103,7 @@ fun AccountScreen(onSignOut: () -> Unit) {
         }
 
         OutlinedButton(
-            onClick = { changingPassword = true },
+            onClick = onChangePassword,
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = MaterialTheme.shapes.medium,
         ) { Text(stringResource(R.string.password_change_title)) }

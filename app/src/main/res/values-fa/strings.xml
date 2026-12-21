@@ -48,7 +48,6 @@
     <string name="plan_expired_on">منقضی شده در %1$s</string>
     <string name="plan_waiting">پس از پایان پلن فعلی شروع می‌شود</string>
     <string name="plan_unlimited_time">بدون محدودیت زمانی</string>
-    <string name="plan_ends">پایان: %1$s</string>
     <string name="traffic_total">کل</string>
     <string name="traffic_left">باقی‌مانده</string>
     <string name="traffic_unlimited">نامحدود</string>
@@ -148,4 +147,5 @@
     <string name="password_changed_body">رمز جدید ذخیره شد. VPN قطع شد تا با رمز جدید وارد شود؛ هر وقت خواستید دوباره وصل شوید.</string>
     <string name="password_unknown_title">پاسخی از سرور نرسید</string>
     <string name="password_unknown_body">ممکن است رمز تغییر کرده باشد یا نکرده باشد. اگر بعداً برنامه رمز خواست، رمز جدید را وارد کنید.</string>
+    <string name="plan_time_left">زمان باقی‌مانده: %1$s</string>
 </resources>

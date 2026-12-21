@@ -86,7 +86,7 @@ fun ConnectedScreen(onDisconnect: () -> Unit) {
 
             ArsCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    InfoRow(R.drawable.ic_servers, stringResource(R.string.connection_server)) {
+                    InfoRow(R.drawable.ic_globe, stringResource(R.string.connection_server)) {
                         Text(
                             text = server?.name ?: "",
                             style = MaterialTheme.typography.titleMedium,
@@ -96,7 +96,7 @@ fun ConnectedScreen(onDisconnect: () -> Unit) {
                         )
                         if (server != null) {
                             Spacer(Modifier.width(8.dp))
-                            Text(text = Format.flag(server.country), style = MaterialTheme.typography.titleLarge)
+                            ServerFlag(server.country)
                         }
                     }
                     InfoRow(R.drawable.ic_person, stringResource(R.string.account_title)) {

@@ -37,6 +37,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -187,6 +189,7 @@ private fun MainScreen() {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
+    var changingPassword by rememberSaveable { mutableStateOf(false) }
     val permissionDenied = stringResource(R.string.vpn_permission_denied)
 
     fun startVpn() = TunnelVpnService.requestStart(context)
@@ -218,6 +221,20 @@ private fun MainScreen() {
             askVpnPermission()
     }
 
+    // Change password is a page of its own, without the tab bar: with the keyboard open nothing may sit between the fields and the keyboard
+    if (changingPassword) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .systemBarsPadding()
+                .imePadding(),
+        ) {
+            ChangePasswordScreen(onClose = { changingPassword = false })
+        }
+        return
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -233,7 +250,7 @@ private fun MainScreen() {
                 )
                 Tab.Usage -> UsageScreen()
                 Tab.Plans -> PlansScreen()
-                Tab.Account -> AccountScreen(onSignOut = { Repository.signOut() })
+                Tab.Account -> AccountScreen(onSignOut = { Repository.signOut() }, onChangePassword = { changingPassword = true })
             }
         }
     }
