@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -273,18 +274,21 @@ private fun SettingsDialog(onDismiss: () -> Unit) {
 @Composable
 private fun AccountCard(account: Account) {
     val status = accountStatus(account)
+    val narrow = LocalConfiguration.current.screenWidthDp < 400
+    // the state under the name and the "Shared users" words are the same size (smaller on narrow phones)
+    val smallText = if (narrow) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium
     ArsCard(modifier = Modifier.fillMaxWidth(), color = Ars.colors.accountCard) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = if (narrow) 12.dp else 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.size(56.dp).clip(CircleShape).background(Ars.colors.avatar),
+                modifier = Modifier.size(if (narrow) 46.dp else 56.dp).clip(CircleShape).background(Ars.colors.avatar),
                 contentAlignment = Alignment.Center,
             ) {
-                AppIcon(R.drawable.ic_person, tint = Ars.colors.success, size = 30.dp)
+                AppIcon(R.drawable.ic_person, tint = Ars.colors.success, size = if (narrow) 26.dp else 30.dp)
             }
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(if (narrow) 10.dp else 14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = account.username,
@@ -299,23 +303,45 @@ private fun AccountCard(account: Account) {
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = stringResource(status.label),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = smallText,
                         color = status.color,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(if (narrow) 8.dp else 12.dp))
             Box(modifier = Modifier.width(1.dp).height(40.dp).background(MaterialTheme.colorScheme.outline))
-            Spacer(Modifier.width(14.dp))
-            AppIcon(R.drawable.ic_people, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 26.dp)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = "${account.sharedUsers} " + stringResource(R.string.shared_users),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Spacer(Modifier.width(if (narrow) 10.dp else 14.dp))
+            if (narrow) {
+                // icon + number, the words under them
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AppIcon(R.drawable.ic_people, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 22.dp)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = account.sharedUsers.toString(),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.shared_users),
+                        style = smallText,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            } else {
+                AppIcon(R.drawable.ic_people, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 26.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "${account.sharedUsers} " + stringResource(R.string.shared_users),
+                    style = smallText,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -380,7 +406,7 @@ private fun PlanCard(profile: Profile?, startsOnConnect: Boolean, compact: Boole
                 }
             }
             Spacer(Modifier.width(12.dp))
-            TrafficRing(profile, size = if (compact) 84 else 96)
+            TrafficRing(profile, size = if (compact) 64 else 72)
         }
     }
 }
@@ -397,6 +423,7 @@ fun TrafficRing(profile: Profile, size: Int) {
         leftFraction < 0.25f -> Ars.colors.warning
         else -> Ars.colors.success
     }
+    val small = size < 100       // Home: a small ring with small numbers; Usage: the big one
     ProgressRing(
         fraction = leftFraction,
         modifier = Modifier.size(size.dp),
@@ -407,14 +434,14 @@ fun TrafficRing(profile: Profile, size: Int) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = if (limited) Format.bytes(profile.totalRemaining.coerceAtLeast(0)) else stringResource(R.string.traffic_unlimited),
-                style = MaterialTheme.typography.titleSmall,
+                style = if (small) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
             )
             Text(
                 text = stringResource(R.string.traffic_left),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = color,      // green like the ring (amber / red when the traffic is nearly gone)
             )
         }
     }
