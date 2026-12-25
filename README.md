@@ -29,12 +29,18 @@ The APKs are in `app/build/outputs/apk` (one per ABI and a universal one). Andro
 
 ## GitHub Actions
 
-The workflow **Android APK** runs by hand only (Actions → Android APK → Run workflow). Inputs: debug or release, the
-ArsPandCore ref, and whether to publish the APKs to a release. Secrets:
+Two workflows build the same APKs. Both run by hand only (Actions → the workflow → Run workflow) and have the same inputs: debug
+or release, the ArsPandCore ref, and whether to publish the APKs to a release.
+
+* **Android APK** (`android.yml`): reads ArsPandCore with a token. Use it while ArsPandCore is **private**.
+* **Android APK (public core)** (`android-public-core.yml`): needs **no token and no secret**. Use it while ArsPandCore is **public**.
+  If the core is private it stops at the first step with a message that says to use the other workflow.
+
+Secrets (the signing ones work in both; the token only in **Android APK**):
 
 | Secret | Needed | Meaning |
 |---|---|---|
-| `ARSPAND_CORE_TOKEN` | yes | a token that can read `crazyfull/ArsPandCore` (it is private) |
+| `ARSPAND_CORE_TOKEN` | only for **Android APK** | a token that can read `crazyfull/ArsPandCore` (when it is private) |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | no | release signing; without them the release APK is signed with the debug key |
 
 ## Notes
