@@ -57,7 +57,9 @@ ArsPandCore and this app depend on one **patched BoringSSL** (adds `SSL_set_reco
   **GitHub Actions: Actions -> Android APK -> Run workflow**. Run it after every change and read the log
   (`gh api repos/crazyfull/ArsPand-Android/actions/runs/<id>/jobs`, then the job's logs) before reporting success.
   A run takes about 12 minutes (the core is built for 4 ABIs first).
-* The workflow needs the secret `ARSPAND_CORE_TOKEN` (a token that can read the private ArsPandCore). It exists now.
+* The workflow **Android APK** needs the secret `ARSPAND_CORE_TOKEN` (a token that can read the private ArsPandCore). It exists now.
+  When ArsPandCore is public, **Android APK (public core)** (`android-public-core.yml`) builds the same without any token. A new
+  workflow file can only be run from Actions after it is on `master` (the owner merges the PR first).
 * Quick JNI syntax check on the host: compile `app/src/main/jni/arspand_jni.cpp` with `g++ -fsyntax-only -fpermissive`
   with a stub `android/log.h`, the JDK's `jni.h` and `ArsPandCore/src` on the include path (the JDK's
   `AttachCurrentThread(void**)` differs from the NDK's `JNIEnv**`, hence `-fpermissive`).
