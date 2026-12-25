@@ -1,7 +1,7 @@
 name: Android APK
 
 # Manual build of the Android app for every ABI (armeabi-v7a, arm64-v8a, x86, x86_64) plus a universal APK.
-# ArsPandCore is a private repository: the secret ARSPAND_CORE_TOKEN (a token that can read crazyfull/ArsPandCore)
+# ArsPandCore is a private repository: the secret ARSPAND_CORE_TOKEN (a token that can read ArsPand/ArsPandCore)
 # must exist in this repository's Actions secrets.
 on:
   workflow_dispatch:
@@ -41,7 +41,7 @@ jobs:
           TOKEN: ${{ secrets.ARSPAND_CORE_TOKEN }}
         run: |
           if [ -z "$TOKEN" ]; then
-            echo "::error::The secret ARSPAND_CORE_TOKEN is missing. Create a token that can read crazyfull/ArsPandCore and add it in Settings > Secrets and variables > Actions."
+            echo "::error::The secret ARSPAND_CORE_TOKEN is missing. Create a token that can read ArsPand/ArsPandCore and add it in Settings > Secrets and variables > Actions."
             exit 1
           fi
 
@@ -53,7 +53,7 @@ jobs:
       - name: Checkout ArsPandCore
         uses: actions/checkout@v4
         with:
-          repository: crazyfull/ArsPandCore
+          repository: ArsPand/ArsPandCore
           ref: ${{ inputs.core_ref }}
           token: ${{ secrets.ARSPAND_CORE_TOKEN }}
           path: third_party/ArsPandCore
