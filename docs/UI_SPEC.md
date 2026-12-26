@@ -67,6 +67,7 @@ margin, 16 pt (12 pt on small screens) between cards, 16 pt inside cards. Type: 
   Password (show/hide; the keyboard's Done signs in). Button **Sign in**.
 - Import code: a multi-line field for a Base64 JSON `{server, username, password[, seller]}`, a **Paste** button
   (reads the clipboard) and **Sign in**. A raw JSON is accepted too.
+- A tap on **Sign in** (or on Change password) closes the keyboard first.
 - Errors are shown in a red box **above the Sign in button** (never below it, the keyboard would hide it), in plain words:
   wrong user/password, account disabled, too many attempts, no network, server error. A server that needs a seller name opens
   a dialog asking for it.
