@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -65,6 +66,7 @@ fun AddAccountScreen(reauth: Boolean) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     val compact = isCompactHeight()
+    val focus = LocalFocusManager.current
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var server by rememberSaveable { mutableStateOf(Repository.savedServer) }
@@ -96,6 +98,7 @@ fun AddAccountScreen(reauth: Boolean) {
     fun signIn(serverText: String, userText: String, passwordText: String, sellerText: String) {
         if (busy)
             return
+        focus.clearFocus()          // the keyboard closes first: the progress and the message stay in sight
         pendingServer = serverText
         pendingUser = userText
         pendingPassword = passwordText
@@ -246,6 +249,7 @@ fun AddAccountScreen(reauth: Boolean) {
                     text = stringResource(R.string.action_import_sign_in),
                     busy = busy,
                     onClick = {
+                        focus.clearFocus()
                         val parsed = ImportCode.parse(importText)
                         if (parsed == null) {
                             error = msgImportInvalid
