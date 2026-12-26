@@ -10,6 +10,8 @@
   row is name + flag, "Connecting… N s" with a hint, the loading page stays on failure (Try again / Continue with saved data),
   the bell dot clears once the notices were opened, the app version (`version.properties` -> UI, APK, API), and the app
   follows the phone's light/dark theme.
+* The system VPN starts only after a tunnel is up; a reconnection resets the duration and traffic; a suspended account is
+  shown as such and cannot connect; the server address survives Sign out; retries are 5..30 s (needs ArsPandCore 1.6.0).
 * UI redesign: dark theme, a Connected page, a loading page at start, Connect pinned at the bottom, notices on top, plan-aware
   account state, red Expired badge and "used of total" on Plans, Account tab (user info + Sign out only), small-screen layout,
   errors above the keyboard on the login screen (`docs/UI_SPEC.md` is the contract).

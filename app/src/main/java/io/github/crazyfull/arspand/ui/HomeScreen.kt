@@ -102,8 +102,8 @@ private fun IdleHome(vpn: VpnState, onConnect: () -> Unit, onDisconnect: () -> U
     // no connecting without an active plan (and an enabled account)
     val canConnect = account?.canConnect == true && !noServer
 
-    // no usable plan: the user is probably adding one in the panel; look again from time to time
-    val waitingForPlan = account != null && account.enable && !account.canConnect
+    // suspended or no usable plan: the seller is probably changing that in the panel; look again from time to time
+    val waitingForPlan = account != null && !account.canConnect
     LaunchedEffect(waitingForPlan) {
         while (waitingForPlan) {
             delay(30000)
