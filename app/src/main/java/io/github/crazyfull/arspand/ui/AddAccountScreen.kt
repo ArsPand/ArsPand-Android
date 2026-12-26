@@ -67,7 +67,7 @@ fun AddAccountScreen(reauth: Boolean) {
     val compact = isCompactHeight()
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var server by rememberSaveable { mutableStateOf(if (reauth) Repository.savedServer else "") }
+    var server by rememberSaveable { mutableStateOf(Repository.savedServer) }
     var username by rememberSaveable { mutableStateOf(if (reauth) Repository.savedUsername else "") }
     var password by rememberSaveable { mutableStateOf("") }
     var showPassword by rememberSaveable { mutableStateOf(false) }

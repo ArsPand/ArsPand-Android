@@ -22,7 +22,7 @@ that does not know them ignores them.
 |---|---|---|
 | OK | signed in or refreshed | publish the snapshot |
 | INVALID_CREDENTIALS (401) | wrong user or password | at sign-in: show the error; on a refresh: stop the tunnel, delete data, keep server and username, show the re-auth screen |
-| ACCOUNT_DISABLED (403) | account disabled | keep the data, show the warning card, Connect disabled |
+| ACCOUNT_DISABLED (403) | account disabled | keep the data, show Suspended (red) and the warning card, Connect disabled, stop the tunnel |
 | SELLER_REQUIRED (409) | the panel needs a seller name | ask for it in a dialog, sign in again with `seller` |
 | TOO_MANY_ATTEMPTS (429) | rate limit | say so, no automatic retry loop |
 | BAD_REQUEST, SERVER_ERROR, NETWORK_ERROR | transient | keep the old data, show "could not refresh" |

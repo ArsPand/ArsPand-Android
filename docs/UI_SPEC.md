@@ -82,10 +82,10 @@ Scrolling content with the **Connect** button pinned to the bottom of the screen
 2. **Notice banner, first below the header:** the newest notice (title and first line); tapping opens a dialog with all notices
    in the Markdown subset of the API. Showing them reports them as seen.
 3. Account card (a slightly green card): a green-tinted circle with a green person icon, the username in bold, the state with a dot, a thin vertical line, and the people icon with "N Shared users". The state text has the color of its dot and the same size as the "Shared users" words (body small on narrow phones). The state is **Active account**
-   (green) only when the account is enabled **and has an active plan**; otherwise **Plan ready** (green; a plan waits and starts with the connection), **No active plan** (red) or **Account disabled** (red).
+   (green) only when the account is enabled **and has an active plan**; otherwise **Plan ready** (green; a plan waits and starts with the connection), **No active plan** (red) or **Suspended** (red).
 4. Plan card: plan name, "Expires in N days" (or Expired / waiting / no time limit), the end date and time, and a ring with the
    traffic left in the middle (green; amber under 25%, red under 10% or when expired).
-5. Warning cards: account disabled; **"Your plan has expired"** (short, no "may not work").
+5. Warning cards: account suspended; **"Your plan has expired"** (short, no "may not work").
 6. Servers: **one card** with a muted "Server" title (and the refresh icon) and the rows between thin lines. A row is the name, then the flag (a **globe** drawn as an icon when the server has no country) and a slot for the check. The selected row has **no background and no border**: a 3 pt green bar on the card's edge and a green check at the end. The old stacked-servers icon is not used anywhere. Selecting
    stores the choice. The list is locked while connecting (no explanation text). A refresh button syncs the account again.
 7. Connect button (green, rounded rectangle): **Connect**. While connecting it is an **outlined green** button with a spinner and "Connecting…" (a tap cancels) and, under it, the core's own schedule: **"Next try in N s"**, or "Trying now…" while an attempt runs (from `arspand_core_next_retry_ms`). When disabled it is the same green, faded (never grey: grey is the selected-row look). **It is disabled without
@@ -128,7 +128,10 @@ Bottom bar with four tabs: Home, Usage, Plans, Account. The selected tab has a m
   `refreshIntervalSeconds`).
 - A refused password (`invalid_credentials` on a refresh) disconnects the tunnel, deletes the saved data, keeps the
   server and username and returns to the Add account screen in re-auth mode.
-- A disabled account keeps its data and shows the warning card.
+- A disabled account keeps its data, shows **Suspended** (red) and the warning card, cannot connect, and a running tunnel is
+  stopped. The app asks the server again every 30 s while Connect is unavailable.
+- The system VPN is switched on only after a tunnel is connected. A reconnection restarts the duration and traffic at zero.
+- Sign out keeps the server address for the next sign-in.
 - The screen on/off state is passed to the core, which opens `maxTunnels` tunnels with the screen on and `minTunnels`
   with the screen off.
 - DNS: the core uses the `settings.dns` of the server for its own name resolution; the tunnel's DNS inside the VPN is

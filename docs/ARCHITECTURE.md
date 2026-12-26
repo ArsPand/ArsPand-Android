@@ -36,15 +36,19 @@ jni/           arspand_jni.cpp, Android.mk, Application.mk  (builds libarspand.s
     saves the account to `AccountStore` and publishes the snapshot. Results: `Success`, `NeedSeller`, `Failure(kind)`.
   * `phase`, `snapshot`, `syncInfo`, `selectedServerId`, `username`, `loadState` are `StateFlow`s.
   * **Startup:** with a saved account the phase stays `Loading` until the first sync answers (`handleSync`): success or a
-    disabled account -> `Ready`; a failure or 15 s without an answer -> `loadState.failed`; with saved data the app opens with
-    it after 2.5 s, without it the loading page offers `retryStartup()`. A refused password -> `NeedsPassword` as before.
+    disabled account -> `Ready`; a failure or 15 s without an answer -> `loadState.failed`: the loading page stays with Try
+    again and, with saved data, Continue with saved data. A refused password -> `NeedsPassword` as before.
+  * **Suspended account:** a 403 `account_disabled` answer brings no data, so the Repository keeps a `disabled` flag in the
+    store and applies it over the saved snapshot (`account.enable = false`); the next OK sync clears it. The tunnel is
+    stopped.
   * `refresh()` asks the core to sync now (also called from `MainActivity.onStart`).
   * The core also syncs on its own timer; results arrive in `onSync(...)` (called from a native thread).
-  * `signOut()` stops the tunnel, destroys the handle and clears the store.
+  * `signOut()` stops the tunnel, destroys the handle and clears the store (the server address is
+    kept and filled in on the sign-in screen).
   * A refused password on a refresh (`invalid_credentials`) goes to `NeedsPassword`: data is deleted, server and
     username are kept.
 * `AccountStore` keeps server, username, password, seller, the last data JSON, the selected server id and
-  `needsPassword` in the app-private SharedPreferences "account". `allowBackup` is off. The password is plain text there
+  `needsPassword`, `disabled` in the app-private SharedPreferences "account". `allowBackup` is off. The password is plain text there
   (moving it to the Android Keystore is an open improvement).
 * `VpnSnapshot.parse(json)` reads only what the screens need. **`ServerEntry` has only id, name and country on
   purpose**: host, port, protocol and SNI are not read, so no screen can show them. The whole JSON stays in `raw`
@@ -59,13 +63,17 @@ Foreground service (`ACTION_START` / `ACTION_STOP`):
 1. Pick a free loopback port, create the core: `coreCreate(authHandle, configId, optionsJson)` where the options JSON
    is `{"listenAddress":"127.0.0.1","listenPort":<port>}`.
 2. Run the core on its own thread (`coreRun` blocks until `coreStop`).
-3. Build the TUN with `VpnService.Builder`: IPv4 `198.18.0.1`, IPv6 `fc00::1`, the mapped DNS `198.18.0.2`, mapped network
-   `100.64.0.0/255.192.0.0`, MTU 1500; the app's own package is excluded so the core's sockets bypass the VPN.
-4. Write the hev-socks5-tunnel YAML config (SOCKS5 on the loopback port, mapdns) and call
-   `TProxyService.TProxyStartService(path, fd)` (Java class from the hev submodule, compiled into the app).
-5. A 1 s poller moves the state `Connecting -> Connected` when `coreConnectedTunnels > 0`, publishes the payload counters
-   (`coreUploadedBytes` / `coreDownloadedBytes` -> `VpnStatus.traffic`, zeros when stopped), and asks the Repository to
-   refresh when `coreAuthRefused` grows (the server refused the login: the account may have changed).
+3. A 500 ms poller waits for `coreConnectedTunnels > 0`. **Only then** it builds the TUN with `VpnService.Builder`
+   (IPv4 `198.18.0.1`, IPv6 `fc00::1`, the mapped DNS `198.18.0.2`, mapped network `100.64.0.0/255.192.0.0`, MTU 1500; the
+   app's own package is excluded so the core's sockets bypass the VPN). Until then the phone's traffic is not touched.
+4. Then it writes the hev-socks5-tunnel YAML config (SOCKS5 on the loopback port, mapdns), calls
+   `TProxyService.TProxyStartService(path, fd)` (Java class from the hev submodule) and the state becomes `Connected`.
+   The TUN stays until the user (or a suspension) stops the service: while a lost tunnel is reconnecting the traffic does
+   not leave the phone outside the VPN.
+5. The poller also publishes the payload counters (`VpnStatus.traffic`) and asks the Repository to refresh when a
+   connection is lost or `coreAuthRefused` grows. When the last tunnel drops the state is `Connecting` at once; when it comes
+   back it is a new session: the duration and the traffic start from zero (the core's counters minus their value at the drop).
+   A start with a suspended account or without a usable plan fails before the core is created.
 6. A screen on/off receiver calls `coreSetScreenOff` (the core opens `maxTunnels` tunnels with the screen on and
    `minTunnels` with it off). Wake and Wi-Fi locks are held while connected. The notification has a Disconnect action.
 
@@ -137,7 +145,7 @@ password, calls the core, and on success saves the new password **before anythin
 
 ## Connecting countdown
 
-`TunnelVpnService.poll` (every second) copies `arspand_core_next_retry_ms` into `VpnStatus.nextRetryMs` while no tunnel is up; the
-Connect area shows "Next try in N s" (or "Trying now…" when it is -1 / 0). The retry itself is the core's (0.5 s, doubling to 10 s).
+`TunnelVpnService.poll` (every 500 ms) copies `arspand_core_next_retry_ms` into `VpnStatus.nextRetryMs` while no tunnel is up; the
+Connect area shows "Next try in N s" (or "Trying now…" when it is -1 / 0). The retry itself is the core's (5, 10, 15, ... up to 30 s; ArsPandCore 1.6.0).
 * `TProxyStartService` returns a boolean in the version of hev that is pinned (`786edc86f92e17e91d180f43f1f70cd323f6a243`).
 * The core can be built for Release/MinSizeRel without debug info (BoringSSL forces `-ggdb`); this keeps the archive small.

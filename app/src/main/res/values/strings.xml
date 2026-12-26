@@ -39,7 +39,7 @@
     <string name="reauth_body">This account is no longer valid on the server. If the password changed, enter the new one for %1$s.</string>
     <string name="action_use_other_account">Use another account</string>
     <string name="account_active">Active account</string>
-    <string name="account_disabled">Account disabled</string>
+    <string name="account_disabled">Suspended</string>
     <string name="shared_users">Shared users</string>
     <string name="plan_none">No plan yet</string>
     <string name="plan_none_body">Ask your provider to add a plan to your account.</string>
@@ -63,7 +63,7 @@
     <string name="fail_no_server">Select a server first.</string>
     <string name="fail_permission">Could not set up the VPN on this phone.</string>
     <string name="sync_failed">Could not refresh. Showing the saved data.</string>
-    <string name="account_disabled_hint">Your account is disabled. Contact your provider.</string>
+    <string name="account_disabled_hint">Your account is suspended. Contact your provider.</string>
     <string name="plan_expired_hint">Your plan has expired</string>
     <string name="notices_title">Messages</string>
     <string name="tab_home">Home</string>
