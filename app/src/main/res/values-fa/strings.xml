@@ -39,7 +39,7 @@
     <string name="reauth_body">این حساب دیگر روی سرور معتبر نیست. اگر رمز عبور عوض شده، رمز جدید %1$s را وارد کنید.</string>
     <string name="action_use_other_account">استفاده از حساب دیگر</string>
     <string name="account_active">حساب فعال</string>
-    <string name="account_disabled">حساب غیرفعال</string>
+    <string name="account_disabled">مسدود شده</string>
     <string name="shared_users">کاربر همزمان</string>
     <string name="plan_none">هنوز پلنی ندارید</string>
     <string name="plan_none_body">از ارائه‌دهنده بخواهید پلنی به حساب شما اضافه کند.</string>
@@ -63,7 +63,7 @@
     <string name="fail_no_server">اول یک سرور انتخاب کنید.</string>
     <string name="fail_permission">راه‌اندازی VPN روی این گوشی ممکن نشد.</string>
     <string name="sync_failed">به‌روزرسانی نشد. داده‌های ذخیره‌شده نمایش داده می‌شود.</string>
-    <string name="account_disabled_hint">حساب شما غیرفعال است. با ارائه‌دهنده تماس بگیرید.</string>
+    <string name="account_disabled_hint">حساب شما مسدود شده است. با ارائه‌دهنده تماس بگیرید.</string>
     <string name="plan_expired_hint">پلن شما تمام شده است</string>
     <string name="notices_title">پیام‌ها</string>
     <string name="tab_home">خانه</string>

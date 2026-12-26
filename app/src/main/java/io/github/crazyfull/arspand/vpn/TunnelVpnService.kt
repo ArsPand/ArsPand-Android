@@ -35,6 +35,9 @@ import java.util.Locale
  *
  *   apps -> TUN -> hev-socks5-tunnel -> SOCKS5 127.0.0.1:port -> ArsPandCore -> server
  *
+ * The core starts first; the TUN interface and the engine are started when the first tunnel is connected, so the phone
+ * keeps its normal network while the app is still connecting. After that they stay until the user disconnects.
+ *
  * The app itself is excluded from the VPN, so the tunnel connections do not loop back into the TUN.
  */
 class TunnelVpnService : VpnService() {
@@ -46,7 +49,7 @@ class TunnelVpnService : VpnService() {
         private const val CHANNEL_ID = "vpn"
         private const val NOTIFICATION_ID = 1
         private const val HEV_CONFIG_FILE = "hev-socks5-tunnel.yml"
-        private const val POLL_MS = 1000L
+        private const val POLL_MS = 500L
 
         // the addresses of the TUN interface and of the engine's mapped DNS
         private const val SOCKS_ADDRESS = "127.0.0.1"
@@ -93,7 +96,11 @@ class TunnelVpnService : VpnService() {
     private var wifiLock: WifiManager.WifiLock? = null
     private var screenReceiverRegistered = false
     private var lastRefused = 0
-    private var noTunnelTicks = 0
+    private var socksPort = SOCKS_FALLBACK_PORT
+
+    // the core counts since it started; these are its counters when the current connection began
+    private var baseUploaded = 0L
+    private var baseDownloaded = 0L
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -151,7 +158,8 @@ class TunnelVpnService : VpnService() {
             VpnStatus.set(VpnState.Connecting)
             stopping = false
             lastRefused = 0
-            noTunnelTicks = 0
+            baseUploaded = 0L
+            baseDownloaded = 0L
             VpnStatus.setTraffic(TrafficStats())
 
             val auth = Repository.authHandle
@@ -160,10 +168,17 @@ class TunnelVpnService : VpnService() {
                 failLocked(FailReason.NoServer)
                 return
             }
+            // a disabled account or one without a usable plan does not get to the server (and to RADIUS) at all
+            if (Repository.snapshot.value.account?.canConnect == false) {
+                failLocked(FailReason.Account)
+                return
+            }
+            // the seller may have changed the account since the last sync: a disabled one stops this connection
+            Repository.refresh()
 
             acquireLocks()
-            val port = findFreePort()
-            val options = JSONObject().put("listenAddress", SOCKS_ADDRESS).put("listenPort", port).toString()
+            socksPort = findFreePort()
+            val options = JSONObject().put("listenAddress", SOCKS_ADDRESS).put("listenPort", socksPort).toString()
 
             // 1. ArsPandCore: the SOCKS5 listener on loopback and the tunnels to the server
             val handle = ArsPandNative.createCore(auth, configId, options)
@@ -179,35 +194,43 @@ class TunnelVpnService : VpnService() {
             }, "arspand-core").also { it.start() }
             registerScreenReceiver()
 
-            // 2. the TUN interface
-            tun = try {
-                buildVpn()
-            } catch (e: Exception) {
-                Log.e(TAG, "cannot establish the VPN", e)
-                null
-            }
-            if (tun == null) {
-                failLocked(FailReason.Permission)
-                return
-            }
-
-            // 3. the engine that moves packets between the TUN and the SOCKS5 port
-            hevStarted = try {
-                val config = File(filesDir, HEV_CONFIG_FILE)
-                config.writeText(buildHevConfig(port))
-                TProxyService.TProxyStartService(config.absolutePath, tun!!.fd)
-            } catch (e: Throwable) {
-                Log.e(TAG, "cannot start the tun2socks engine", e)
-                false
-            }
-            if (!hevStarted) {
-                failLocked(FailReason.Engine)
-                return
-            }
-
+            // the TUN interface and the engine come later (startTunLocked), when a tunnel is up: until then the phone's
+            // traffic is not touched
             handler.removeCallbacks(poller)
             handler.postDelayed(poller, POLL_MS)
         }
+    }
+
+    /**
+     * The TUN interface and the engine that moves packets between it and the SOCKS5 port. Called once, when the first
+     * tunnel is connected. False: it failed and the service is stopping.
+     */
+    private fun startTunLocked(): Boolean {
+        tun = try {
+            buildVpn()
+        } catch (e: Exception) {
+            Log.e(TAG, "cannot establish the VPN", e)
+            null
+        }
+        val fd = tun?.fd
+        if (fd == null) {
+            failLocked(FailReason.Permission)
+            return false
+        }
+
+        hevStarted = try {
+            val config = File(filesDir, HEV_CONFIG_FILE)
+            config.writeText(buildHevConfig(socksPort))
+            TProxyService.TProxyStartService(config.absolutePath, fd)
+        } catch (e: Throwable) {
+            Log.e(TAG, "cannot start the tun2socks engine", e)
+            false
+        }
+        if (!hevStarted) {
+            failLocked(FailReason.Engine)
+            return false
+        }
+        return true
     }
 
     private fun stopTunnel(finalState: VpnState) {
@@ -287,7 +310,10 @@ class TunnelVpnService : VpnService() {
 
     // ---------------------------------------------------------------------------------------- polling
 
-    /** Every second: connected tunnels decide Connecting / Connected; a refused login asks for a sync. */
+    /**
+     * Twice a second: connected tunnels decide Connecting / Connected; a refused login or a lost connection asks for a sync.
+     * A connection that comes back is a new session on the server, so its time and traffic start from zero.
+     */
     private fun poll(): Boolean {
         synchronized(lock) {
             val handle = core
@@ -295,28 +321,30 @@ class TunnelVpnService : VpnService() {
                 return false
 
             val connected = ArsPandNative.coreConnectedTunnels(handle)
+            val uploaded = ArsPandNative.coreUploadedBytes(handle)
+            val downloaded = ArsPandNative.coreDownloadedBytes(handle)
             val state = VpnStatus.state.value
             if (connected > 0) {
-                noTunnelTicks = 0
                 if (state !is VpnState.Connected) {
+                    if (tun == null && !startTunLocked())
+                        return false
                     VpnStatus.set(VpnState.Connected(System.currentTimeMillis()))
                     showForeground(VpnState.Connected(0))
                 }
-            } else if (state is VpnState.Connected) {
-                noTunnelTicks++
-                if (noTunnelTicks >= 5) {
+                VpnStatus.setTraffic(TrafficStats(uploaded - baseUploaded, downloaded - baseDownloaded))
+            } else {
+                baseUploaded = uploaded
+                baseDownloaded = downloaded
+                if (state is VpnState.Connected) {
                     VpnStatus.set(VpnState.Connecting)
+                    VpnStatus.setTraffic(TrafficStats())
                     showForeground(VpnState.Connecting)
+                    // the seller may have disconnected or disabled the user: look at the account
+                    Repository.refresh()
                 }
             }
 
             VpnStatus.setNextRetry(if (connected > 0) -1 else ArsPandNative.coreNextRetryMs(handle))
-
-            if (state is VpnState.Connected || connected > 0) {
-                VpnStatus.setTraffic(
-                    TrafficStats(ArsPandNative.coreUploadedBytes(handle), ArsPandNative.coreDownloadedBytes(handle))
-                )
-            }
 
             val refused = ArsPandNative.coreAuthRefused(handle)
             if (refused > lastRefused) {

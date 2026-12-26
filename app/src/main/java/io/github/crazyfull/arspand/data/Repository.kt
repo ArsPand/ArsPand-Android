@@ -119,7 +119,7 @@ object Repository : ArsPandNative.AuthListener {
         if (store.dataJson.isNotEmpty())
             ArsPandNative.restoreData(handle, store.dataJson)
 
-        mutableSnapshot.value = VpnSnapshot.parse(store.dataJson)
+        mutableSnapshot.value = readSnapshot(store.dataJson)
         mutableSelected.value = pickServer(mutableSnapshot.value, store.selectedServerId)
         // the app stays on the loading page until the first sync answers (handleSync) or the time is up
         beginStartup()
@@ -198,10 +198,11 @@ object Repository : ArsPandNative.AuthListener {
                 store.seller = seller
                 store.dataJson = json
                 store.needsPassword = false
+                store.disabled = status == ArsPandNative.ACCOUNT_DISABLED
                 mutableUsername.value = username
                 shownNotices.clear()
 
-                val snapshot = VpnSnapshot.parse(json)
+                val snapshot = readSnapshot(json)
                 mutableSnapshot.value = snapshot
                 mutableSelected.value = pickServer(snapshot, store.selectedServerId)
                 replaceHandle(handle)
@@ -282,13 +283,15 @@ object Repository : ArsPandNative.AuthListener {
             return
 
         if (status == ArsPandNative.OK || status == ArsPandNative.ACCOUNT_DISABLED) {
+            store.disabled = status == ArsPandNative.ACCOUNT_DISABLED
             val json = ArsPandNative.dataJson(handle)
-            if (!json.isNullOrEmpty()) {
+            if (!json.isNullOrEmpty())
                 store.dataJson = json
-                val snapshot = VpnSnapshot.parse(json)
-                mutableSnapshot.value = snapshot
-                mutableSelected.value = pickServer(snapshot, mutableSelected.value)
-            }
+            val snapshot = readSnapshot(store.dataJson)
+            mutableSnapshot.value = snapshot
+            mutableSelected.value = pickServer(snapshot, mutableSelected.value)
+            if (store.disabled)
+                TunnelVpnService.requestStop(appContext)
         }
 
         if (cleared || status == ArsPandNative.INVALID_CREDENTIALS) {
@@ -414,6 +417,18 @@ object Repository : ArsPandNative.AuthListener {
     }
 
     // ------------------------------------------------------------------------------------------ internals
+
+    /**
+     * The saved data as the screens see it. A 403 account_disabled answer brings no new data, so the saved account still
+     * says enabled: the flag of that answer overrides it.
+     */
+    private fun readSnapshot(json: String): VpnSnapshot {
+        val snapshot = VpnSnapshot.parse(json)
+        if (!store.disabled)
+            return snapshot
+        val account = snapshot.account ?: Account(store.username, false, 1, emptyList())
+        return snapshot.copy(account = account.copy(enable = false))
+    }
 
     private fun pickServer(snapshot: VpnSnapshot, wanted: Long): Long {
         if (snapshot.servers.any { it.id == wanted })

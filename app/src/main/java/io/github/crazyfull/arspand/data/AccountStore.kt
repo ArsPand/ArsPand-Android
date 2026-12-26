@@ -35,6 +35,11 @@ class AccountStore(context: Context) {
         get() = prefs.getLong("selectedServer", 0L)
         set(value) { prefs.edit().putLong("selectedServer", value).apply() }
 
+    /** The seller switched the account off (403 account_disabled): the saved data still says enabled. */
+    var disabled: Boolean
+        get() = prefs.getBoolean("disabled", false)
+        set(value) { prefs.edit().putBoolean("disabled", value).apply() }
+
     /** The server said the password is no longer valid: keep the address and the user name, ask for a new password. */
     var needsPassword: Boolean
         get() = prefs.getBoolean("needsPassword", false)
@@ -47,7 +52,9 @@ class AccountStore(context: Context) {
 
     val hasAccount: Boolean get() = server.isNotEmpty() && username.isNotEmpty()
 
+    /** Sign out: everything goes but the server address, which stays filled in on the sign-in screen. */
     fun clear() {
-        prefs.edit().clear().apply()
+        val address = server
+        prefs.edit().clear().putString("server", address).apply()
     }
 }
