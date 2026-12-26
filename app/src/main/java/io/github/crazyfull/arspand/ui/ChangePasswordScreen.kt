@@ -66,6 +66,7 @@ fun ChangePasswordScreen(onClose: () -> Unit) {
     fun submit() {
         if (busy)
             return
+        focus.clearFocus()          // the keyboard closes first: the progress and the message stay in sight
         errorRes = when {
             current.isEmpty() || new.isEmpty() || again.isEmpty() -> R.string.error_fields
             new.length < MIN_LENGTH || new.length > MAX_LENGTH -> R.string.error_weak_password
@@ -75,7 +76,6 @@ fun ChangePasswordScreen(onClose: () -> Unit) {
         }
         if (errorRes != null)
             return
-        focus.clearFocus()
         busy = true
         scope.launch {
             val outcome = Repository.changePassword(current, new)
