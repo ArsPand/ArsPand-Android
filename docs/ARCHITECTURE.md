@@ -23,9 +23,9 @@ jni/           arspand_jni.cpp, Android.mk, Application.mk  (builds libarspand.s
   account card, plan card with the traffic ring, server list, and the Connect button pinned at the bottom (the content
   scrolls above it). `ConnectedScreen` is the green shield, the server / account / duration / downloaded / uploaded card
   and the pinned Disconnect button. `UsageScreen` lists the **sessions** (`Repository.sessions`, loaded when the screen opens). `AccountScreen` opens `ChangePasswordScreen` (a sub-page of the Account tab, `Repository.changePassword`).
-  `AccountScreen` is the user's info and Sign out only.
-* Whether the user may connect is `Account.canConnect` (enabled and has an `active` plan); the Connect button follows it.
-* `Theme.kt` holds the colour tokens (no blue; dark only, `ALWAYS_DARK`). `Components.kt` has `ArsCard`, `ProgressRing`,
+  `AccountScreen` is the user's info, Change password and Sign out only. The bottom bar is `ArsNavBar` in `AppRoot`.
+* Whether the user may connect is `Account.canConnect` (enabled and has an `active` or `waiting` plan); the Connect button follows it.
+* `Theme.kt` holds the colour tokens (no blue; follows the phone's light / dark theme). `Components.kt` has `ArsCard`, `ProgressRing`,
   `AppMark`, `StatusChip`, `NoticeContent`, `accountStatus` (the dot and text under the user name) and `isCompactHeight`
   (screens under 700 dp tall use tighter spacing). Design rules: `docs/UI_SPEC.md`.
 
@@ -72,10 +72,10 @@ Foreground service (`ACTION_START` / `ACTION_STOP`):
    not leave the phone outside the VPN.
 5. The poller also publishes the payload counters (`VpnStatus.traffic`) and asks the Repository to refresh when a
    connection is lost or `coreAuthRefused` grows. When the last tunnel drops the state is `Connecting` at once. The
-   duration and traffic follow the **server's session**: after a short drop they go on (ArsPandServer still holds the old
-   tunnels and puts the new ones, same Device-ID, into the same session); they restart after a disconnect by the server
-   (`arspand_core_server_disconnects`) or an outage of 60 s or more. This is an estimate: the server does not tell the client
-   which session it is in (see `ROADMAP.md`).
+   duration and traffic are those of the current **session**, with one rule on both sides: a session is over when no tunnel is
+   left (a drop of all of them, or a disconnect by the server). The core counts it (`arspand_core_session_number`,
+   `..._session_uploaded_bytes`, `..._session_downloaded_bytes`) and tells ArsPandServer (2.6.0 or later) at the next login,
+   which ends what it still has of the old session.
    A start with a suspended account or without a usable plan fails before the core is created.
 6. A screen on/off receiver calls `coreSetScreenOff` (the core opens `maxTunnels` tunnels with the screen on and
    `minTunnels` with it off). Wake and Wi-Fi locks are held while connected. The notification has a Disconnect action.
@@ -89,15 +89,15 @@ Foreground service (`ACTION_START` / `ACTION_STOP`):
 * JNI names are `Java_io_github_crazyfull_arspand_ArsPandNative_<method>` (no underscores in method names); the
   `NATIVE(type, name)` macro builds them. The sync callback is delivered through a Kotlin `AuthListener`
   (`onSync(IIZZ[B)V`) from a JavaVM-attached thread.
-* The library keeps a 600-line ring buffer of the core's log (`arspand_set_log_handler`); a long press on the app name on
-  Home copies it.
+* The library keeps a 600-line ring buffer of the core's log (`arspand_set_log_handler`); **Settings** (the gear on
+  Home) -> **Copy logs** copies it.
 
 ### ArsPandCore C API (what the bridge wraps)
 
 `arspand_auth_create/destroy/set_callback/set_credentials/set_seller/sync/start/stop/request_now/data_json/restore_data/
-clear_data/notices_json/mark_notices_shown/check_server`, `arspand_core_create(auth, configId, optionsJson)/run/stop/
-destroy/connected_tunnels/auth_refused/set_screen_off/uploaded_bytes/downloaded_bytes`, `arspand_set_log_handler`, `arspand_api_version`,
-`arspand_last_error`, `arspand_free`. `uploaded_bytes` / `downloaded_bytes` need an ArsPandCore that has the traffic counters. Sync result codes: OK 0, INVALID_CREDENTIALS 1, ACCOUNT_DISABLED 2,
+clear_data/notices_json/mark_notices_shown/check_server/set_client_info/sessions/change_password`, `arspand_core_create(auth, configId, optionsJson)/run/stop/
+destroy/connected_tunnels/auth_refused/set_screen_off/uploaded_bytes/downloaded_bytes/session_number/session_uploaded_bytes/session_downloaded_bytes`, `arspand_set_log_handler`, `arspand_api_version`,
+`arspand_last_error`, `arspand_free`. `next_retry_ms`, `arspand_core_version`. Sync result codes: OK 0, INVALID_CREDENTIALS 1, ACCOUNT_DISABLED 2,
 SELLER_REQUIRED 3, TOO_MANY_ATTEMPTS 4, BAD_REQUEST 5, SERVER_ERROR 6, NETWORK_ERROR 7. The header is the source of truth:
 `ArsPandCore/src/ArsPandCore.h`.
 
@@ -150,5 +150,11 @@ password, calls the core, and on success saves the new password **before anythin
 
 `TunnelVpnService.poll` (every 500 ms) copies `arspand_core_next_retry_ms` into `VpnStatus.nextRetryMs` while no tunnel is up; the
 Connect area shows "Next try in N s" (or "Trying now…" when it is -1 / 0). The retry itself is the core's (5, 10, 15, ... up to 30 s; ArsPandCore 1.6.0).
+
+## Notes
+
 * `TProxyStartService` returns a boolean in the version of hev that is pinned (`786edc86f92e17e91d180f43f1f70cd323f6a243`).
+* The app needs the ArsPandCore of `master` (1.6.0 or newer for the 5..30 s retries).
+* Device-only behaviour to keep in mind: the app is excluded from its own VPN, so the core's reconnects never go into the
+  TUN.
 * The core can be built for Release/MinSizeRel without debug info (BoringSSL forces `-ggdb`); this keeps the archive small.

@@ -63,11 +63,11 @@ object ArsPandNative {
     @JvmStatic external fun coreDestroy(handle: Long)
     @JvmStatic external fun coreConnectedTunnels(handle: Long): Int
     @JvmStatic external fun coreAuthRefused(handle: Long): Int
-    /** How many times the server disconnected the user (its session is over then); 0 with a core without the function. */
-    @JvmStatic external fun coreServerDisconnects(handle: Long): Int
+    /** The current session (over when no tunnel is left, as on the server): its number (0 with an older core) and traffic. */
+    @JvmStatic external fun coreSessionNumber(handle: Long): Int
+    @JvmStatic external fun coreSessionUploadedBytes(handle: Long): Long
+    @JvmStatic external fun coreSessionDownloadedBytes(handle: Long): Long
     @JvmStatic external fun coreSetScreenOff(handle: Long, screenOff: Boolean)
-    @JvmStatic external fun coreUploadedBytes(handle: Long): Long
-    @JvmStatic external fun coreDownloadedBytes(handle: Long): Long
     /** Milliseconds until the core's next automatic connect try; -1 when none is waiting (or the core has no such function). */
     @JvmStatic external fun coreNextRetryMs(handle: Long): Int
     @JvmStatic external fun coreVersionBytes(): ByteArray?

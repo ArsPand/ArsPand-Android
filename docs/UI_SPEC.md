@@ -8,7 +8,7 @@ contract: tokens, screens, texts and rules. Change it first, then both apps.
 1. **No blue** anywhere. The palette is near-black graphite, green for "connected" and the Connect button, amber for warnings,
    red for errors and Disconnect.
 2. **The server details are private.** The address, port, protocol and SNI of a server entry are never shown, logged in the
-   UI, or copied to the clipboard. A server is shown by its name, a flag and the country code only.
+   UI, or copied to the clipboard. A server is shown by its name and a flag only (a globe without a country); never the country code.
 3. **The name and the icon are placeholders.** The name lives in one place per app (Android: `app_name` in
    `res/values*/strings.xml`; iOS: the display name and `Localizable.strings`). The icon is `ic_shield` / one asset.
 4. **The app follows the theme of the phone** (dark or light, the same layout and the same greens and reds). English and
@@ -121,7 +121,7 @@ Only what belongs to the signed-in user: avatar, username, the account state (as
 
 ### Navigation
 
-Bottom bar with four tabs: Home, Usage, Plans, Account. The selected tab has a muted-surface indicator, not a colored one.
+Bottom bar with four tabs: Home, Usage, Plans, Account. The selected tab (icon and label) is green with a short green line at the bottom edge; the others are muted.
 
 ## Behaviour both apps share
 
@@ -131,8 +131,8 @@ Bottom bar with four tabs: Home, Usage, Plans, Account. The selected tab has a m
   server and username and returns to the Add account screen in re-auth mode.
 - A disabled account keeps its data, shows **Suspended** (red) and the warning card, cannot connect, and a running tunnel is
   stopped. The app asks the server again every 30 s while Connect is unavailable.
-- The system VPN is switched on only after a tunnel is connected. Duration and traffic are those of the server's session: a short drop continues them; a disconnect by the server or
-  an outage of 60 s or more restarts them at zero.
+- The system VPN is switched on only after a tunnel is connected. Duration and traffic are those of the current session, which is over when all tunnels are lost (also for a moment) or the
+  server disconnects: the next connection starts both at zero.
 - Sign out keeps the server address for the next sign-in.
 - The screen on/off state is passed to the core, which opens `maxTunnels` tunnels with the screen on and `minTunnels`
   with the screen off.
