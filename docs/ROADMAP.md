@@ -24,7 +24,7 @@
 
 ## Traffic of the connection (uploaded / downloaded)
 
-**Done on the Connected page.** The JNI (`coreUploadedBytes` / `coreDownloadedBytes`), `VpnStatus.traffic` and the two
+**Done on the Connected page.** The JNI (`coreSessionUploadedBytes` / `coreSessionDownloadedBytes`), `VpnStatus.traffic` and the two
 numbers on `ConnectedScreen` are in. **The build needs an ArsPandCore that has the traffic counters** (`arspand_core_uploaded_bytes`
 / `arspand_core_downloaded_bytes`, ArsPandCore PR #16, documented in ArsPandCore `docs/ArsPandCore.md` section 5.1): the
 workflow default (`core_ref` = `master`) is enough once that PR is merged; before that use the PR branch.
@@ -52,8 +52,9 @@ quota).
 
 ## Known limitations and risks
 
-* Connected page duration / traffic vs the server's session: the app guesses when the server started a new session (GoAway
-  or 60 s outage). Exact numbers need the login answer of ArsPandServer to carry the session id (server + core + app).
+* Connected page duration / traffic match the server's session with ArsPandServer 2.6.0 or later; an older server can keep
+  one session across a drop, so it shows more than the app. To be checked on a phone (the cause of an earlier report,
+  22 MB in the app against 186 MB on the server, was not proven).
 
 * The core's HTTP call and the tunnels share the account's password. Change password stops the VPN (a running core keeps the old
   password); the next Connect creates a new core with the new one.
