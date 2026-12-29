@@ -25,9 +25,9 @@
 
 ## Traffic of the connection (uploaded / downloaded)
 
-**Done on the Connected page** (`coreUploadedBytes` / `coreDownloadedBytes` -> `VpnStatus.traffic`; ArsPandCore
-`docs/ArsPandCore.md` describes the counters). They count payload only and restart with every new connection, so they can
-differ a little from the RADIUS accounting.
+**Done on the Connected page** (`coreSessionUploadedBytes` / `coreSessionDownloadedBytes` -> `VpnStatus.traffic`; ArsPandCore
+`docs/ArsPandCore.md` describes the counters). They are of the current session, count payload only, so they can differ a little
+from the RADIUS accounting.
 
 Still open (optional): the current speed (bytes per second from the 500 ms poller), the same numbers as "This connection" on the
 Usage tab, and a running total across connections (ask the owner first; the server's `profiles[].totalRemaining` stays the real
@@ -35,8 +35,10 @@ quota).
 
 ## Open tasks (in order of likely priority)
 
-1. **Test round 5 on a device** (it was not compiled by CI when merged): VPN only after connect, the 5..30 s countdown, a
-   RADIUS kill, a suspended account, duration / traffic after a reconnect, the server field after Sign out, the keyboard.
+1. **Test the latest changes on a device** (they were not compiled by CI when merged): VPN only after connect, the 5..30 s
+   countdown, a RADIUS kill, a suspended account, the server field after Sign out, the keyboard, and the session rule
+   (airplane mode for a few seconds during a download: the Connected page starts at zero and matches the server's new
+   session). The server must be ArsPandServer 2.6.0.
 2. **Release build check.** Run the workflow with `build_type=release` once, and set up the signing secrets
    (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
 3. **Password storage:** move the password from SharedPreferences to the Android Keystore (EncryptedSharedPreferences or
@@ -48,14 +50,19 @@ quota).
 7. **Notifications permission UX** (Android 13+): currently asked at the first Connect; a "no" does not block the VPN.
 8. **Tests:** unit tests for `ImportCode`, `VpnSnapshot.parse`, `Markdown`, `Format`; an instrumented smoke test.
 9. **Accessibility pass** (content descriptions, TalkBack order, font scale), and a tablet / landscape layout.
-10. **iOS app:** build it from `docs/UI_SPEC.md` and the same ArsPandCore C API (xcframework; Network Extension notes are
-    in `netRectorClient/docs/ios-network-extension-guide.md`). Keep the two UIs identical.
+10. **iOS app** (repository `ArsPand-IOS`, in work from a separate session): start from
+    `netRectorClient/example/ios-mux-tunnel`, for TrollStore first, a proper signed version later. UI and behaviour exactly as
+    `docs/UI_SPEC.md`, all logic from the ArsPandCore C API (see "Another platform" in `CLAUDE.md`;
+    `netRectorClient/docs/ios-network-extension-guide.md`).
 
 ## Known limitations and risks
 
 * A user disabled in the panel while connected is noticed when the app syncs (coming to the foreground, a lost connection,
   a refused login, or the timer, 30 min by default). If the panel does not also disconnect the session, the tunnel can stay
   up until then.
+* Connected page duration / traffic match the server's session with ArsPandServer 2.6.0 or later; an older server can keep
+  one session across a drop, so it shows more than the app. To be checked on a phone (the cause of an earlier report,
+  22 MB in the app against 186 MB on the server, was not proven).
 
 * The core's HTTP call and the tunnels share the account's password. Change password stops the VPN (a running core keeps the old
   password); the next Connect creates a new core with the new one.
@@ -65,5 +72,3 @@ quota).
   With a plain `tcp` tunnel the login packet is not encrypted.
 * The Android build was not run on many devices; Android 14+ behaviour (foreground service type) is untested because
   targetSdk is 33.
-* ArsPandServer authenticates by `--user` entries or accepts all; RADIUS (libEZRadius) with accounting comes later, and
-  RizWEB will be added to the server for it.

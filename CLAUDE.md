@@ -29,12 +29,13 @@ user  ->  Compose UI  ->  Repository (account, servers, notices)  ->  ArsPandCor
 | Repo | Visibility | Role |
 |---|---|---|
 | **ArsPandCore** | public or private (the owner switches it) | static core library + C API (`src/ArsPandCore.h`) + CLI. Dependencies: netRectorClient, RizWEB, patched BoringSSL. CI builds Linux/macOS/Windows (x86_64, arm64) and Android (4 ABIs). |
-| **ArsPandServer** | public | the tunnel server (was `mux-tunnelServer`). Accepts any handshake, then the auth packet, then the mux. RADIUS (libEZRadius) will be added later. |
+| **ArsPandServer** | public | the tunnel server (was `mux-tunnelServer`). Accepts any handshake, then the auth packet, then the mux. Has RADIUS (auth, accounting, disconnect) and a web panel (its `docs/`). |
 | **netRectorClient** | public | portable poll-based network library used by the core (sockets, TLS wrapper). |
 | **RizWEB** | public | HTTP client used by the core's `AuthClient`. |
 | **netRector** | public | the Linux epoll library (the server side uses it). |
 | **MikroBase** | public | the panel (MikroTik user management). `docs/VPN_APP_API.md` defines the API this app calls. |
 | **ArsPand-Android** | private | this repo. |
+| **ArsPand-IOS** | the owner's | the iOS app (same UI and behaviour). |
 
 ArsPandCore and this app depend on one **patched BoringSSL** (adds `SSL_set_record_protocol_version` and
 `TLS_CL_VERSION`). ArsPandCore applies the patch itself during its build; this app never builds BoringSSL.
@@ -85,10 +86,25 @@ himself: do not change it. Decisions already taken (details in `docs/UI_SPEC.md`
 * Dates `2026-12-21`; sizes without trailing zeros (`1 GB`); durations in two units, no zero unit.
 * A waiting plan allows Connect. A suspended account or no usable plan never reaches the server or RADIUS.
 * The system VPN starts only after a tunnel is up, and stays up while a lost tunnel reconnects (no traffic outside it).
-* Duration and traffic on the Connected page must match the server's (RADIUS) session.
+* Duration and traffic on the Connected page must match the server's (RADIUS) session. One rule on both sides: **when all
+  tunnels are lost, the session is over** (also for a few seconds). The core counts it and sends a connection number in the
+  login; ArsPandServer 2.6.0 ends the old session on it. More session records in RADIUS are expected.
 * Retries of a lost tunnel: 5, 10, ... 30 s (in the core).
 * Sign out keeps the server address. The keyboard closes when a form button is tapped.
 * No sample text in the server field. No "disconnect to change the server" text. Copy logs lives in Settings (gear).
+
+## Another platform (iOS, desktop)
+
+Read `docs/UI_SPEC.md` (the contract: screens, tokens, texts), `docs/ARCHITECTURE.md` (data flow) and `docs/SERVER_API.md`,
+then ArsPandCore `docs/ArsPandCore.md` and `src/ArsPandCore.h`. Take from the core, do not re-implement:
+
+* account: sync, saved data, sessions list, change password, `arspand_auth_set_client_info` (platform, OS and app version);
+* tunnel: create / run / stop, a local SOCKS5 port, `connected_tunnels`, `next_retry_ms`, `set_screen_off`;
+* what the Connected page shows: `session_number` (restart the duration when it grows), `session_uploaded_bytes`,
+  `session_downloaded_bytes`; `auth_refused` (sync again, then a new core).
+
+The platform does: the VPN interface and tun2socks (start it only after a tunnel is up, keep it while reconnecting), excluding
+the core's own sockets from the VPN, storing the account, the UI in English and Persian (RTL), and the app version from one place.
 
 ## Testing history worth knowing
 

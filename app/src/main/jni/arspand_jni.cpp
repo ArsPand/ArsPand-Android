@@ -260,6 +260,9 @@ NATIVE(void, authSetSeller)(JNIEnv* env, jclass, jlong handle, jbyteArray seller
 extern "C" void arspand_auth_set_client_info(ArsPandAuth* auth, const char* platform, const char* os_version, const char* app_version) __attribute__((weak));
 extern "C" const char* arspand_core_version(void) __attribute__((weak));
 extern "C" int arspand_core_next_retry_ms(ArsPandCore* core) __attribute__((weak));
+extern "C" unsigned arspand_core_session_number(ArsPandCore* core) __attribute__((weak));
+extern "C" unsigned long long arspand_core_session_uploaded_bytes(ArsPandCore* core) __attribute__((weak));
+extern "C" unsigned long long arspand_core_session_downloaded_bytes(ArsPandCore* core) __attribute__((weak));
 
 NATIVE(void, authSetClientInfo)(JNIEnv* env, jclass, jlong handle, jbyteArray platform, jbyteArray osVersion, jbyteArray appVersion)
 {
@@ -404,6 +407,11 @@ NATIVE(jint, coreConnectedTunnels)(JNIEnv*, jclass, jlong handle)
     return handle ? arspand_core_connected_tunnels(asCore(handle)) : 0;
 }
 
+NATIVE(jint, coreSessionNumber)(JNIEnv*, jclass, jlong handle)
+{
+    return (handle && arspand_core_session_number) ? static_cast<jint>(arspand_core_session_number(asCore(handle))) : 0;
+}
+
 NATIVE(jint, coreAuthRefused)(JNIEnv*, jclass, jlong handle)
 {
     return handle ? static_cast<jint>(arspand_core_auth_refused(asCore(handle))) : 0;
@@ -416,14 +424,22 @@ NATIVE(void, coreSetScreenOff)(JNIEnv*, jclass, jlong handle, jboolean screenOff
 }
 
 // The payload of the connection so far (needs an ArsPandCore with the traffic counters, see docs/ROADMAP.md).
-NATIVE(jlong, coreUploadedBytes)(JNIEnv*, jclass, jlong handle)
+NATIVE(jlong, coreSessionUploadedBytes)(JNIEnv*, jclass, jlong handle)
 {
-    return handle ? static_cast<jlong>(arspand_core_uploaded_bytes(asCore(handle))) : 0;
+    if (!handle)
+        return 0;
+    // (an older core has only the totals of the connection)
+    return static_cast<jlong>(arspand_core_session_uploaded_bytes ? arspand_core_session_uploaded_bytes(asCore(handle))
+                                                                   : arspand_core_uploaded_bytes(asCore(handle)));
 }
 
-NATIVE(jlong, coreDownloadedBytes)(JNIEnv*, jclass, jlong handle)
+NATIVE(jlong, coreSessionDownloadedBytes)(JNIEnv*, jclass, jlong handle)
 {
-    return handle ? static_cast<jlong>(arspand_core_downloaded_bytes(asCore(handle))) : 0;
+    if (!handle)
+        return 0;
+    // (an older core has only the totals of the connection)
+    return static_cast<jlong>(arspand_core_session_downloaded_bytes ? arspand_core_session_downloaded_bytes(asCore(handle))
+                                                                     : arspand_core_downloaded_bytes(asCore(handle)));
 }
 
 } // extern "C"

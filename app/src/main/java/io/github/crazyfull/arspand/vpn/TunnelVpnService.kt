@@ -51,6 +51,7 @@ class TunnelVpnService : VpnService() {
         private const val HEV_CONFIG_FILE = "hev-socks5-tunnel.yml"
         private const val POLL_MS = 500L
 
+
         // the addresses of the TUN interface and of the engine's mapped DNS
         private const val SOCKS_ADDRESS = "127.0.0.1"
         private const val SOCKS_FALLBACK_PORT = 1080
@@ -98,9 +99,9 @@ class TunnelVpnService : VpnService() {
     private var lastRefused = 0
     private var socksPort = SOCKS_FALLBACK_PORT
 
-    // the core counts since it started; these are its counters when the current connection began
-    private var baseUploaded = 0L
-    private var baseDownloaded = 0L
+    // the session the screen shows (its number from the core) and when the app saw it start
+    private var sessionStartedAt = 0L
+    private var sessionNumber = 0
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -158,8 +159,8 @@ class TunnelVpnService : VpnService() {
             VpnStatus.set(VpnState.Connecting)
             stopping = false
             lastRefused = 0
-            baseUploaded = 0L
-            baseDownloaded = 0L
+            sessionStartedAt = 0L
+            sessionNumber = 0
             VpnStatus.setTraffic(TrafficStats())
 
             val auth = Repository.authHandle
@@ -312,7 +313,8 @@ class TunnelVpnService : VpnService() {
 
     /**
      * Twice a second: connected tunnels decide Connecting / Connected; a refused login or a lost connection asks for a sync.
-     * A connection that comes back is a new session on the server, so its time and traffic start from zero.
+     * A short drop continues the session of the server (it still holds the old tunnels), so time and traffic go on. After a
+     * disconnect by the server or a long outage the session is a new one and both start from zero.
      */
     private fun poll(): Boolean {
         synchronized(lock) {
@@ -321,27 +323,29 @@ class TunnelVpnService : VpnService() {
                 return false
 
             val connected = ArsPandNative.coreConnectedTunnels(handle)
-            val uploaded = ArsPandNative.coreUploadedBytes(handle)
-            val downloaded = ArsPandNative.coreDownloadedBytes(handle)
             val state = VpnStatus.state.value
             if (connected > 0) {
-                if (state !is VpnState.Connected) {
+                // the core ends a session by the server's rule (no tunnel left); duration and traffic are of the current one
+                val number = ArsPandNative.coreSessionNumber(handle)
+                val newSession = sessionStartedAt == 0L || number != sessionNumber
+                if (newSession) {
+                    sessionStartedAt = System.currentTimeMillis()
+                    sessionNumber = number
+                }
+                if (state !is VpnState.Connected || newSession) {
                     if (tun == null && !startTunLocked())
                         return false
-                    VpnStatus.set(VpnState.Connected(System.currentTimeMillis()))
+                    VpnStatus.set(VpnState.Connected(sessionStartedAt))
                     showForeground(VpnState.Connected(0))
                 }
-                VpnStatus.setTraffic(TrafficStats(uploaded - baseUploaded, downloaded - baseDownloaded))
-            } else {
-                baseUploaded = uploaded
-                baseDownloaded = downloaded
-                if (state is VpnState.Connected) {
-                    VpnStatus.set(VpnState.Connecting)
-                    VpnStatus.setTraffic(TrafficStats())
-                    showForeground(VpnState.Connecting)
-                    // the seller may have disconnected or disabled the user: look at the account
-                    Repository.refresh()
-                }
+                VpnStatus.setTraffic(TrafficStats(ArsPandNative.coreSessionUploadedBytes(handle),
+                                                  ArsPandNative.coreSessionDownloadedBytes(handle)))
+            } else if (state is VpnState.Connected) {
+                VpnStatus.set(VpnState.Connecting)
+                VpnStatus.setTraffic(TrafficStats())
+                showForeground(VpnState.Connecting)
+                // the seller may have disconnected or disabled the user: look at the account
+                Repository.refresh()
             }
 
             VpnStatus.setNextRetry(if (connected > 0) -1 else ArsPandNative.coreNextRetryMs(handle))

@@ -71,8 +71,11 @@ Foreground service (`ACTION_START` / `ACTION_STOP`):
    The TUN stays until the user (or a suspension) stops the service: while a lost tunnel is reconnecting the traffic does
    not leave the phone outside the VPN.
 5. The poller also publishes the payload counters (`VpnStatus.traffic`) and asks the Repository to refresh when a
-   connection is lost or `coreAuthRefused` grows. When the last tunnel drops the state is `Connecting` at once; when it comes
-   back it is a new session: the duration and the traffic start from zero (the core's counters minus their value at the drop).
+   connection is lost or `coreAuthRefused` grows. When the last tunnel drops the state is `Connecting` at once. The
+   duration and traffic are those of the current **session**, with one rule on both sides: a session is over when no tunnel is
+   left (a drop of all of them, or a disconnect by the server). The core counts it (`arspand_core_session_number`,
+   `..._session_uploaded_bytes`, `..._session_downloaded_bytes`) and tells ArsPandServer (2.6.0 or later) at the next login,
+   which ends what it still has of the old session.
    A start with a suspended account or without a usable plan fails before the core is created.
 6. A screen on/off receiver calls `coreSetScreenOff` (the core opens `maxTunnels` tunnels with the screen on and
    `minTunnels` with it off). Wake and Wi-Fi locks are held while connected. The notification has a Disconnect action.
@@ -93,7 +96,7 @@ Foreground service (`ACTION_START` / `ACTION_STOP`):
 
 `arspand_auth_create/destroy/set_callback/set_credentials/set_seller/sync/start/stop/request_now/data_json/restore_data/
 clear_data/notices_json/mark_notices_shown/check_server/set_client_info/sessions/change_password`, `arspand_core_create(auth, configId, optionsJson)/run/stop/
-destroy/connected_tunnels/auth_refused/set_screen_off/uploaded_bytes/downloaded_bytes`, `arspand_set_log_handler`, `arspand_api_version`,
+destroy/connected_tunnels/auth_refused/set_screen_off/uploaded_bytes/downloaded_bytes/session_number/session_uploaded_bytes/session_downloaded_bytes`, `arspand_set_log_handler`, `arspand_api_version`,
 `arspand_last_error`, `arspand_free`. `next_retry_ms`, `arspand_core_version`. Sync result codes: OK 0, INVALID_CREDENTIALS 1, ACCOUNT_DISABLED 2,
 SELLER_REQUIRED 3, TOO_MANY_ATTEMPTS 4, BAD_REQUEST 5, SERVER_ERROR 6, NETWORK_ERROR 7. The header is the source of truth:
 `ArsPandCore/src/ArsPandCore.h`.
