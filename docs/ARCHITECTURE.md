@@ -72,10 +72,10 @@ Foreground service (`ACTION_START` / `ACTION_STOP`):
    not leave the phone outside the VPN.
 5. The poller also publishes the payload counters (`VpnStatus.traffic`) and asks the Repository to refresh when a
    connection is lost or `coreAuthRefused` grows. When the last tunnel drops the state is `Connecting` at once. The
-   duration and traffic follow the **server's session**: after a short drop they go on (ArsPandServer still holds the old
-   tunnels and puts the new ones, same Device-ID, into the same session); they restart after a disconnect by the server
-   (`arspand_core_server_disconnects`) or an outage of 60 s or more. This is an estimate: the server does not tell the client
-   which session it is in (see `ROADMAP.md`).
+   duration and traffic are those of the current **session**, with one rule on both sides: a session is over when no tunnel is
+   left (a drop of all of them, or a disconnect by the server). The core counts it (`arspand_core_session_number`,
+   `..._session_uploaded_bytes`, `..._session_downloaded_bytes`) and tells ArsPandServer (2.6.0 or later) at the next login,
+   which ends what it still has of the old session.
    A start with a suspended account or without a usable plan fails before the core is created.
 6. A screen on/off receiver calls `coreSetScreenOff` (the core opens `maxTunnels` tunnels with the screen on and
    `minTunnels` with it off). Wake and Wi-Fi locks are held while connected. The notification has a Disconnect action.

@@ -15,7 +15,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.PowerManager
-import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import hev.htproxy.TProxyService
@@ -52,8 +51,6 @@ class TunnelVpnService : VpnService() {
         private const val HEV_CONFIG_FILE = "hev-socks5-tunnel.yml"
         private const val POLL_MS = 500L
 
-        // after an outage this long the server has given up the old tunnels, so the next connection is a new session
-        private const val SESSION_LOST_MS = 60_000L
 
         // the addresses of the TUN interface and of the engine's mapped DNS
         private const val SOCKS_ADDRESS = "127.0.0.1"
@@ -102,16 +99,9 @@ class TunnelVpnService : VpnService() {
     private var lastRefused = 0
     private var socksPort = SOCKS_FALLBACK_PORT
 
-    // The "connection" of the screen follows the session of the server. The core counts since it started: base = its counters
-    // when the session began, lost = its counters, the time and the server's disconnects when the last tunnel dropped.
+    // the session the screen shows (its number from the core) and when the app saw it start
     private var sessionStartedAt = 0L
-    private var baseUploaded = 0L
-    private var baseDownloaded = 0L
-    private var lostAt = 0L
-    private var lostUploaded = 0L
-    private var lostDownloaded = 0L
-    private var lostDisconnects = 0
-    private var seenDisconnects = 0
+    private var sessionNumber = 0
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -170,13 +160,7 @@ class TunnelVpnService : VpnService() {
             stopping = false
             lastRefused = 0
             sessionStartedAt = 0L
-            baseUploaded = 0L
-            baseDownloaded = 0L
-            lostAt = 0L
-            lostDisconnects = 0
-            seenDisconnects = 0
-            lostUploaded = 0L
-            lostDownloaded = 0L
+            sessionNumber = 0
             VpnStatus.setTraffic(TrafficStats())
 
             val auth = Repository.authHandle
@@ -339,39 +323,29 @@ class TunnelVpnService : VpnService() {
                 return false
 
             val connected = ArsPandNative.coreConnectedTunnels(handle)
-            if (connected > 0)
-                seenDisconnects = ArsPandNative.coreServerDisconnects(handle)
-            val uploaded = ArsPandNative.coreUploadedBytes(handle)
-            val downloaded = ArsPandNative.coreDownloadedBytes(handle)
             val state = VpnStatus.state.value
             if (connected > 0) {
-                if (state !is VpnState.Connected) {
+                // the core ends a session by the server's rule (no tunnel left); duration and traffic are of the current one
+                val number = ArsPandNative.coreSessionNumber(handle)
+                val newSession = sessionStartedAt == 0L || number != sessionNumber
+                if (newSession) {
+                    sessionStartedAt = System.currentTimeMillis()
+                    sessionNumber = number
+                }
+                if (state !is VpnState.Connected || newSession) {
                     if (tun == null && !startTunLocked())
                         return false
-                    val newSession = sessionStartedAt == 0L || seenDisconnects != lostDisconnects ||
-                        SystemClock.elapsedRealtime() - lostAt >= SESSION_LOST_MS
-                    if (newSession) {
-                        sessionStartedAt = System.currentTimeMillis()
-                        baseUploaded = lostUploaded
-                        baseDownloaded = lostDownloaded
-                    }
                     VpnStatus.set(VpnState.Connected(sessionStartedAt))
                     showForeground(VpnState.Connected(0))
                 }
-                VpnStatus.setTraffic(TrafficStats(uploaded - baseUploaded, downloaded - baseDownloaded))
-            } else {
-                if (state is VpnState.Connected) {
-                    lostAt = SystemClock.elapsedRealtime()
-                    lostUploaded = uploaded
-                    lostDownloaded = downloaded
-                    // the count before this drop: a GoAway that caused it is already in the number
-                    lostDisconnects = seenDisconnects
-                    VpnStatus.set(VpnState.Connecting)
-                    VpnStatus.setTraffic(TrafficStats())
-                    showForeground(VpnState.Connecting)
-                    // the seller may have disconnected or disabled the user: look at the account
-                    Repository.refresh()
-                }
+                VpnStatus.setTraffic(TrafficStats(ArsPandNative.coreSessionUploadedBytes(handle),
+                                                  ArsPandNative.coreSessionDownloadedBytes(handle)))
+            } else if (state is VpnState.Connected) {
+                VpnStatus.set(VpnState.Connecting)
+                VpnStatus.setTraffic(TrafficStats())
+                showForeground(VpnState.Connecting)
+                // the seller may have disconnected or disabled the user: look at the account
+                Repository.refresh()
             }
 
             VpnStatus.setNextRetry(if (connected > 0) -1 else ArsPandNative.coreNextRetryMs(handle))
