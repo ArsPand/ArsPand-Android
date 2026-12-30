@@ -290,7 +290,8 @@ object Repository : ArsPandNative.AuthListener {
             val snapshot = readSnapshot(store.dataJson)
             mutableSnapshot.value = snapshot
             mutableSelected.value = pickServer(snapshot, mutableSelected.value)
-            if (store.disabled)
+            // suspended, or the last plan ran out with none waiting: a running tunnel must not keep trying (and asking RADIUS)
+            if (store.disabled || snapshot.account?.canConnect == false)
                 TunnelVpnService.requestStop(appContext)
         }
 

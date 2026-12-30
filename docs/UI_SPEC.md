@@ -88,8 +88,8 @@ Scrolling content with the **Connect** button pinned to the bottom of the screen
    traffic left in the middle (green; amber under 25%, red under 10% or when expired).
 5. Warning cards: account suspended; **"Your plan has expired"** (short, no "may not work").
 6. Servers: **one card** with a muted "Server" title (and the refresh icon) and the rows between thin lines. A row is the name, then the flag (a **globe** drawn as an icon when the server has no country) and a slot for the check. The selected row has **no background and no border**: a 3 pt green bar on the card's edge and a green check at the end. The old stacked-servers icon is not used anywhere. Selecting
-   stores the choice. The list is locked while connecting (no explanation text). A refresh button syncs the account again.
-7. Connect button (green, rounded rectangle): **Connect**. While connecting it is an **outlined green** button with a spinner and "Connecting…" (a tap cancels) and, under it, the core's own schedule: **"Next try in N s"**, or "Trying now…" while an attempt runs (from `arspand_core_next_retry_ms`). When disabled it is the same green, faded (never grey: grey is the selected-row look). **It is disabled without
+   stores the choice. The list is locked and faded while connecting (the selected row less than the others; no explanation text). A refresh button syncs the account again.
+7. Connect button (green, rounded rectangle): **Connect**. While connecting it is an **outlined green** button with a spinner and "Connecting…" (a tap cancels) and, under it, the core's own schedule: **"Next try in N s"**, or "Trying now…" while an attempt runs (from `arspand_core_next_retry_ms`). When disabled it is plain grey with no green (text and icon faded), clearly different from the working button. **It is disabled without
    an enabled account and a plan that is active or waiting; with neither, the app asks the server again every 30 s, so a plan added in the panel unlocks the button without a manual refresh.** A failure shows one line in red under the button.
 
 ### Connected (Home while the VPN is connected)
@@ -130,7 +130,8 @@ Bottom bar with four tabs: Home, Usage, Plans, Account. The selected tab (icon a
 - A refused password (`invalid_credentials` on a refresh) disconnects the tunnel, deletes the saved data, keeps the
   server and username and returns to the Add account screen in re-auth mode.
 - A disabled account keeps its data, shows **Suspended** (red) and the warning card, cannot connect, and a running tunnel is
-  stopped. The app asks the server again every 30 s while Connect is unavailable.
+  stopped. The same when the plan runs out with none waiting: the tunnel stops instead of retrying. The app asks the server
+  again every 30 s while Connect is unavailable, and while a connection is trying to come back.
 - The system VPN is switched on only after a tunnel is connected. Duration and traffic are those of the current session, which is over when all tunnels are lost (also for a moment) or the
   server disconnects: the next connection starts both at zero.
 - Sign out keeps the server address for the next sign-in.
