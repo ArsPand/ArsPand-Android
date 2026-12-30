@@ -20,9 +20,12 @@ data class Profile(
     val uploadLimit: Long,
     val uploadRemaining: Long,
 ) {
-    val isActive get() = status == "active"
+    // time over or a volume used up: over, also when a panel still says "active"
+    private val isUsedUp get() = remainingSeconds == 0L || (totalLimit > 0 && totalRemaining <= 0) ||
+        (downloadLimit > 0 && downloadRemaining <= 0) || (uploadLimit > 0 && uploadRemaining <= 0)
+    val isActive get() = status == "active" && !isUsedUp
     val isWaiting get() = status == "waiting"
-    val isExpired get() = status == "expired"
+    val isExpired get() = status == "expired" || (status == "active" && isUsedUp)
     val timeUnlimited get() = remainingSeconds < 0 && !isExpired
     val hasTotalLimit get() = totalLimit > 0
     val totalUsed get() = if (totalLimit > 0) (totalLimit - totalRemaining).coerceAtLeast(0) else 0L
@@ -106,7 +109,7 @@ data class VpnSnapshot(
                             startedAt = p.optLong("startedAt"),
                             expiresAt = p.optLong("expiresAt"),
                             endedAt = p.optLong("endedAt"),
-                            remainingSeconds = p.optLong("remainingSeconds", 0L),
+                            remainingSeconds = p.optLong("remainingSeconds", -1L),
                             validitySeconds = p.optLong("validitySeconds"),
                             totalLimit = p.optLong("totalLimit"),
                             totalRemaining = p.optLong("totalRemaining"),

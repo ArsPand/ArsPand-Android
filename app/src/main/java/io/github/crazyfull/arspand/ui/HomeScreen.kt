@@ -41,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -524,7 +525,9 @@ private fun ServerRow(server: ServerEntry, selected: Boolean, enabled: Boolean, 
         modifier = Modifier
             .fillMaxWidth()
             .height(if (compact) 42.dp else 48.dp)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(enabled = enabled, onClick = onClick)
+            // locked while connecting: faded, so that it does not look as if another server could be chosen
+            .alpha(if (enabled) 1f else if (selected) 0.6f else 0.35f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.width(3.dp).fillMaxHeight().background(if (selected) Ars.colors.success else Color.Transparent))
@@ -585,9 +588,9 @@ private fun ConnectArea(vpn: VpnState, enabled: Boolean, onConnect: () -> Unit, 
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Ars.colors.connect,
                     contentColor = Ars.colors.onConnect,
-                    // disabled: the same green, faded (not grey, so it is not mistaken for a selected row)
-                    disabledContainerColor = Ars.colors.connect.copy(alpha = 0.30f),
-                    disabledContentColor = Ars.colors.onConnect.copy(alpha = 0.55f),
+                    // disabled: plain grey without any green, so it cannot be taken for the button that works
+                    disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 ),
             ) {
                 AppIcon(R.drawable.ic_bolt, tint = LocalContentColor.current, size = 22.dp)

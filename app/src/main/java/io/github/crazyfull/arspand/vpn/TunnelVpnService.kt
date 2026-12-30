@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import hev.htproxy.TProxyService
@@ -50,6 +51,8 @@ class TunnelVpnService : VpnService() {
         private const val NOTIFICATION_ID = 1
         private const val HEV_CONFIG_FILE = "hev-socks5-tunnel.yml"
         private const val POLL_MS = 500L
+        // while no tunnel is up: ask for the account again (the plan may have ended; the panel can learn that a bit late)
+        private const val LOST_REFRESH_MS = 30_000L
 
 
         // the addresses of the TUN interface and of the engine's mapped DNS
@@ -97,6 +100,7 @@ class TunnelVpnService : VpnService() {
     private var wifiLock: WifiManager.WifiLock? = null
     private var screenReceiverRegistered = false
     private var lastRefused = 0
+    private var accountAskedAt = 0L
     private var socksPort = SOCKS_FALLBACK_PORT
 
     // the session the screen shows (its number from the core) and when the app saw it start
@@ -159,6 +163,7 @@ class TunnelVpnService : VpnService() {
             VpnStatus.set(VpnState.Connecting)
             stopping = false
             lastRefused = 0
+            accountAskedAt = SystemClock.elapsedRealtime()
             sessionStartedAt = 0L
             sessionNumber = 0
             VpnStatus.setTraffic(TrafficStats())
@@ -344,7 +349,11 @@ class TunnelVpnService : VpnService() {
                 VpnStatus.set(VpnState.Connecting)
                 VpnStatus.setTraffic(TrafficStats())
                 showForeground(VpnState.Connecting)
-                // the seller may have disconnected or disabled the user: look at the account
+                // the seller may have disconnected or disabled the user, or the plan ran out: look at the account
+                accountAskedAt = SystemClock.elapsedRealtime()
+                Repository.refresh()
+            } else if (SystemClock.elapsedRealtime() - accountAskedAt >= LOST_REFRESH_MS) {
+                accountAskedAt = SystemClock.elapsedRealtime()
                 Repository.refresh()
             }
 
