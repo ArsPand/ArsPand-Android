@@ -109,7 +109,7 @@ data class VpnSnapshot(
                             startedAt = p.optLong("startedAt"),
                             expiresAt = p.optLong("expiresAt"),
                             endedAt = p.optLong("endedAt"),
-                            remainingSeconds = p.optLong("remainingSeconds", 0L),
+                            remainingSeconds = p.optLong("remainingSeconds", -1L),
                             validitySeconds = p.optLong("validitySeconds"),
                             totalLimit = p.optLong("totalLimit"),
                             totalRemaining = p.optLong("totalRemaining"),
